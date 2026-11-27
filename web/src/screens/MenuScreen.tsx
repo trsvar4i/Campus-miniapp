@@ -22,6 +22,28 @@ export default function MenuScreen() {
 
   useEffect(() => { if (!cat && cats.length) setCat(cats[0].id); }, [cats, cat]);
 
+  // Выбранная категория всегда по центру ленты — соседние видны с обеих сторон
+  useEffect(() => {
+    // Своя анимация вместо behavior: 'smooth' — тот в WebView Telegram срабатывает через раз
+    let raf = 0;
+    const start = performance.now();
+    const step = (t: number) => {
+      const row = chipsRef.current;
+      const chip = row?.querySelector<HTMLElement>(`[data-cat="${CSS.escape(cat)}"]`);
+      if (!row || !chip) return;
+      const offset = chip.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+      const max = row.scrollWidth - row.clientWidth;
+      const target = Math.min(max, Math.max(0, offset - (row.clientWidth - chip.offsetWidth) / 2));
+      const k = Math.min(1, (t - start) / 260);
+      const ease = 1 - (1 - k) ** 3;
+      row.scrollLeft += (target - row.scrollLeft) * (k >= 1 ? 1 : ease * 0.5 + 0.12);
+      if (k < 1 && Math.abs(target - row.scrollLeft) > 0.5) raf = requestAnimationFrame(step);
+      else row.scrollLeft = target;
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [cat, q]);
+
   const items = useMemo(() => {
     if (q.trim()) {
       const s = q.trim().toLowerCase();
@@ -49,7 +71,7 @@ export default function MenuScreen() {
         {!q && (
           <div className="cat-chips" ref={chipsRef}>
             {cats.map((c) => (
-              <button key={c.id} className={`cat-chip ${c.id === cat ? 'on' : ''}`} onClick={() => { haptic.tap(); setCat(c.id); window.scrollTo({ top: 0 }); }}>
+              <button key={c.id} data-cat={c.id} className={`cat-chip ${c.id === cat ? 'on' : ''}`} onClick={() => { haptic.tap(); setCat(c.id); window.scrollTo({ top: 0 }); }}>
                 {c.icon && <img src={img(c.icon, 64)} alt="" />}
                 <span>{c.name}</span>
               </button>

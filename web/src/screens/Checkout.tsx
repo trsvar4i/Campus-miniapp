@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, sum } from '../api';
 import { useStore } from '../store';
 import { haptic, openInvoice } from '../tg';
-import { BottomBar, FeatureIcon, ProductImg, Stepper } from '../components/ui';
+import { BottomBar, Checkbox, FeatureIcon, ProductImg, Stepper } from '../components/ui';
 
 export default function Checkout() {
   const { draft, cart, setQty, itemById, config, clearCart, setDraft, reset, push, back, refreshMe, toast } = useStore();
@@ -78,15 +78,24 @@ export default function Checkout() {
 
       <section className="card rules">
         <h3>Как это работает</h3>
-        <ol>
-          <li><b>Оплата подтверждает место.</b> Сразу после оплаты место {draft.seatId} закрепляется за вами.</li>
-          <li><b>{hold} минут на приход.</b> Таймер стартует с момента бронирования. Покажите QR или назовите код на кассе SAFIA — получите заказ и место.</li>
-          <li><b>Не успели — бронь сгорает.</b> Средства не возвращаются: так места не держат те, кто не планирует приходить.</li>
+        <ol className="steps">
+          <li>
+            <b>Оплатите залог</b>
+            <span>Место {draft.seatId} сразу закрепляется за вами.</span>
+          </li>
+          <li>
+            <b>Придите за {hold} минут</b>
+            <span>Покажите QR на кассе SAFIA — получите заказ и займёте место.</span>
+          </li>
+          <li className="warn">
+            <b>Не успели — бронь сгорает</b>
+            <span>Залог не возвращается, место освобождается для других.</span>
+          </li>
         </ol>
-        <label className="check">
-          <input type="checkbox" checked={agree} onChange={(e) => { haptic.tap(); setAgree(e.target.checked); }} />
-          <span>Понимаю: если не приду за {hold} минут, залог не возвращается</span>
-        </label>
+        <Checkbox checked={agree} onChange={setAgree}>
+          Понимаю: если не приду за {hold} минут, залог не возвращается
+        </Checkbox>
+        <p className="muted small">Оплачивая, вы соглашаетесь с <button className="link small" onClick={() => push({ name: 'legal', doc: 'offer' })}>публичной офертой</button>.</p>
       </section>
 
       {config && !config.paymentsLive && (

@@ -40,5 +40,10 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id, status);
 `);
 
+// Миграции для уже созданных баз
+for (const col of ['terms_version TEXT', 'terms_accepted_at INTEGER']) {
+  try { db.exec(`ALTER TABLE users ADD COLUMN ${col}`); } catch { /* колонка уже есть */ }
+}
+
 // Статусы, при которых место считается занятым
 export const HOLDING = ['pending_payment', 'confirmed', 'checked_in'];

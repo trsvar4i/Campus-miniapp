@@ -1,10 +1,13 @@
 import { tg } from './tg';
 import type { Booking, Campus, Config, MenuCategory, User } from './types';
 
+// Dev-режим: ?dev=2 в адресе — войти другим тестовым пользователем
+const DEV_ID = Number(new URLSearchParams(location.search).get('dev')) || 1;
+
 async function req<T>(path: string, init: RequestInit & { staffKey?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   if (tg?.initData) headers.Authorization = `tma ${tg.initData}`;
-  else headers['x-dev-user'] = encodeURIComponent(JSON.stringify({ id: 1, first_name: 'Гость' })); // локальная разработка
+  else headers['x-dev-user'] = encodeURIComponent(JSON.stringify({ id: DEV_ID, first_name: 'Гость' })); // локальная разработка
   if (init.staffKey) headers['x-staff-key'] = init.staffKey;
   const res = await fetch(`/api${path}`, { ...init, headers });
   const data = await res.json().catch(() => ({}));
@@ -20,7 +23,7 @@ export const api = {
   campuses: () => req<Campus[]>('/campuses'),
   campus: (id: string) => req<Campus>(`/campuses/${id}`),
   me: () => req<{ user: User; active: Booking | null }>('/me'),
-  register: (b: { fullName: string; phone: string; institution: string; role: string }) => post<{ user: User }>('/register', b),
+  register: (b: { fullName: string; phone: string; institution: string; role: string; termsVersion: string }) => post<{ user: User }>('/register', b),
   bookings: () => req<Booking[]>('/bookings'),
   booking: (id: string) => req<Booking>(`/bookings/${id}`),
   createBooking: (b: { campusId: string; seatId: string; items: { id: string; qty: number }[] }) =>

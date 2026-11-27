@@ -10,7 +10,8 @@ export type Route =
   | { name: 'menu' }
   | { name: 'checkout' }
   | { name: 'booking'; id: string }
-  | { name: 'staff' };
+  | { name: 'staff' }
+  | { name: 'legal'; doc: 'offer' | 'privacy' };
 
 type Store = {
   config: Config | null;

@@ -11,6 +11,7 @@ import BookingScreen from './screens/BookingScreen';
 import Bookings from './screens/Bookings';
 import Profile from './screens/Profile';
 import Staff from './screens/Staff';
+import { LegalBody } from './legal';
 
 const TABS = [
   { name: 'home', label: 'Кампусы', icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -19,7 +20,7 @@ const TABS = [
 ] as const;
 
 export default function App() {
-  const { user, route, stack, back, reset, active, toastMsg, bootError } = useStore();
+  const { user, route, stack, back, reset, active, toastMsg, bootError, config } = useStore();
 
   useEffect(() => setBackButton(stack.length > 1 ? back : null), [stack.length, back]);
 
@@ -46,6 +47,7 @@ export default function App() {
     case 'checkout': screen = <Checkout />; break;
     case 'booking': screen = <BookingScreen id={route.id} />; break;
     case 'staff': screen = <Staff />; break;
+    case 'legal': screen = <div className="page"><LegalBody id={route.doc} holdMinutes={config?.holdMinutes ?? 30} sessionHours={config?.sessionHours ?? 3} /></div>; break;
   }
 
   return (

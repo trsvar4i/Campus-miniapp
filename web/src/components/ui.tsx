@@ -38,6 +38,17 @@ export function Icon({ name, size = 18, className }: { name: string; size?: numb
   );
 }
 
+/** Чекбокс с крупной зоной нажатия; ссылки внутри не переключают его */
+export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <label className={`check ${checked ? 'on' : ''}`}>
+      <input type="checkbox" checked={checked} onChange={(e) => { navigator.vibrate?.(5); onChange(e.target.checked); }} />
+      <span className="check-box" aria-hidden="true"><Icon name="check" size={14} /></span>
+      <span className="check-text">{children}</span>
+    </label>
+  );
+}
+
 /** Иконка удобства места (power, usbc…) */
 export const FeatureIcon = ({ name }: { name: string }) => <Icon name={name} size={15} />;
 

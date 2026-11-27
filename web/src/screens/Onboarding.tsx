@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { api } from '../api';
 import { useStore } from '../store';
 import { haptic, inTelegram, requestPhone, tgUser } from '../tg';
-import { BottomBar, Icon } from '../components/ui';
+import { BottomBar, Checkbox, Icon } from '../components/ui';
+import { LegalBody, TERMS_VERSION, type LegalDocId } from '../legal';
 
 const SLIDES = [
   { icon: 'cowork', title: 'Учись и работай\nв SAFIA Campus', text: 'Островки SAFIA прямо в университетах и лицеях Ташкента — с любимыми десертами и кофе.' },
@@ -39,7 +40,7 @@ const formatPhone = (d: string) => {
 const INSTITUTIONS = ['Westminster', 'Inha', 'Interhouse', 'Webster', 'TEAM', 'Akfa', 'Millat Umidi', 'Amity', 'MDIS', 'CAU', 'British School', 'Другое'];
 
 export default function Onboarding() {
-  const { setUser, toast } = useStore();
+  const { setUser, toast, config } = useStore();
   const [step, setStep] = useState(0);
   const u = tgUser();
   const [fullName, setFullName] = useState(u ? cleanName([u.first_name, (u as { last_name?: string }).last_name].filter(Boolean).join(' ')) : '');
@@ -49,6 +50,8 @@ export default function Onboarding() {
   const [institution, setInstitution] = useState('');
   const [role, setRole] = useState('student');
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false);
+  const [doc, setDoc] = useState<LegalDocId | null>(null);
 
   if (step < SLIDES.length) {
     const s = SLIDES[step];
@@ -76,7 +79,7 @@ export default function Onboarding() {
   const submit = async () => {
     setBusy(true);
     try {
-      const { user } = await api.register({ fullName: fullName.trim(), phone: `+998${phone}`, institution, role });
+      const { user } = await api.register({ fullName: fullName.trim(), phone: `+998${phone}`, institution, role, termsVersion: TERMS_VERSION });
       haptic.success();
       setUser(user);
     } catch (e) {
@@ -87,10 +90,10 @@ export default function Onboarding() {
 
   const nErr = nameError(fullName) || (fullName.trim() ? '' : 'Введите имя');
   const pErr = phone.length === 9 ? '' : 'Введите номер полностью: 9 цифр';
-  const valid = !nErr && !pErr;
+  const valid = !nErr && !pErr && agree;
 
   return (
-    <div className="page">
+    <div className="page has-bottom">
       <h1 className="title">Регистрация</h1>
       <p className="muted">Нужна один раз — чтобы бронировать места и получать уведомления в Telegram.</p>
 
@@ -155,6 +158,22 @@ export default function Onboarding() {
           ))}
         </div>
       </div>
+
+      <Checkbox checked={agree} onChange={setAgree}>
+        Принимаю условия{' '}
+        <button type="button" className="link" onClick={(e) => { e.preventDefault(); setDoc('offer'); }}>публичной оферты</button>
+        {' '}и даю согласие на обработку персональных данных по{' '}
+        <button type="button" className="link" onClick={(e) => { e.preventDefault(); setDoc('privacy'); }}>политике конфиденциальности</button>
+      </Checkbox>
+
+      {doc && (
+        <div className="sheet-backdrop" onClick={() => setDoc(null)}>
+          <div className="sheet legal-sheet" onClick={(e) => e.stopPropagation()}>
+            <LegalBody id={doc} holdMinutes={config?.holdMinutes ?? 30} sessionHours={config?.sessionHours ?? 3} />
+            <button className="btn btn-primary" onClick={() => { setAgree(true); setDoc(null); }}>Принимаю</button>
+          </div>
+        </div>
+      )}
 
       <BottomBar>
         <button className="btn btn-primary" disabled={busy || !valid} onClick={submit}>

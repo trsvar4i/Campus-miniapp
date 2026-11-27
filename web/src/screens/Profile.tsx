@@ -35,6 +35,8 @@ export default function Profile() {
       <section className="card list">
         <a className="list-row" href="https://safiabakery.uz/ru" target="_blank" rel="noreferrer"><span>Сайт SAFIA</span><b>›</b></a>
         <a className="list-row" href="tel:+998781134040"><span>Поддержка</span><b>+998 78 113 40 40</b></a>
+        <button className="list-row" onClick={() => push({ name: 'legal', doc: 'offer' })}><span>Публичная оферта</span><b>›</b></button>
+        <button className="list-row" onClick={() => push({ name: 'legal', doc: 'privacy' })}><span>Политика конфиденциальности</span><b>›</b></button>
         <button className="list-row" onClick={() => push({ name: 'staff' })}><span>Режим сотрудника</span><b>›</b></button>
       </section>
     </div>
