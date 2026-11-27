@@ -120,7 +120,10 @@ export default function BookingScreen({ id }: { id: string }) {
             <div className="ring-time long"><Clock ms={leftSession} /></div>
             <div className="ring-label">{t('до {time}', { time: hhmm(b.endsAt!) })}</div>
           </Ring>
-          <p className="center">{t('Приятной учёбы. Ваш заказ готовится.')}</p>
+          <p className={`order-state ${b.orderStatus === 'served' ? 'served' : ''}`}>
+            <Icon name={b.orderStatus === 'served' ? 'check' : 'cup'} size={18} />
+            {b.orderStatus === 'served' ? t('Заказ выдан — приятной учёбы!') : t('Ваш заказ готовится — кассир позовёт, когда будет готов.')}
+          </p>
         </section>
       )}
 

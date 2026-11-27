@@ -19,6 +19,9 @@ const cfg = {
   webAppUrl: process.env.WEBAPP_URL || '',
   webhookUrl: process.env.WEBHOOK_URL || '',
   staffKey: process.env.STAFF_KEY || 'safia-staff',
+  // PIN панели кампуса: кассир (один кампус на выбор) и менеджер (все кампусы)
+  staffPin: process.env.STAFF_PIN || '1234',
+  managerPin: process.env.MANAGER_PIN || '0000',
   devAuth: process.env.DEV_AUTH === '1' || !botEnabled(),
 };
 const paymentsLive = () => Boolean(cfg.providerToken && botEnabled());
@@ -47,6 +50,7 @@ function rowToBooking(r) {
     id: r.id, code: r.code, status: r.status,
     campus: campus && { id: campus.id, name: campus.name, address: campus.address, lat: campus.lat, lng: campus.lng },
     seat: { id: r.seat_id, zone: found?.zone.name, features: found?.seat.features || [] },
+    orderStatus: r.order_status || 'new',
     items: JSON.parse(r.items), total: r.total,
     createdAt: r.created_at, payDeadline: r.pay_deadline, paidAt: r.paid_at,
     expiresAt: r.expires_at, checkedInAt: r.checked_in_at, endsAt: r.ends_at, finishedAt: r.finished_at,
@@ -57,9 +61,10 @@ const getBooking = (id) => db.prepare('SELECT * FROM bookings WHERE id = ?').get
 const activeBookingOf = (userId) =>
   db.prepare(`SELECT * FROM bookings WHERE user_id = ? AND status IN (${HOLDING.map(() => '?').join(',')}) ORDER BY created_at DESC LIMIT 1`)
     .get(userId, ...HOLDING);
-const occupiedSeats = (campusId) =>
-  db.prepare(`SELECT seat_id, user_id FROM bookings WHERE campus_id = ? AND status IN (${HOLDING.map(() => '?').join(',')})`)
-    .all(campusId, ...HOLDING);
+const occupiedSeats = (campusId) => [
+  ...db.prepare(`SELECT seat_id, user_id FROM bookings WHERE campus_id = ? AND status IN (${HOLDING.map(() => '?').join(',')})`).all(campusId, ...HOLDING),
+  ...db.prepare('SELECT seat_id, NULL AS user_id FROM seat_blocks WHERE campus_id = ?').all(campusId),
+];
 
 function tx(fn) {
   db.exec('BEGIN IMMEDIATE');
@@ -149,7 +154,8 @@ function auth(req, _res, next) {
   req.user = db.prepare('SELECT * FROM users WHERE tg_id = ?').get(user.id);
   next();
 }
-const staff = (req, _res, next) => (req.get('x-staff-key') === cfg.staffKey ? next() : next(new HttpError(403, 'Неверный ключ сотрудника')));
+const staffRole = (key) => (key === cfg.managerPin ? 'manager' : key === cfg.staffPin || key === cfg.staffKey ? 'cashier' : null);
+const staff = (req, _res, next) => (staffRole(req.get('x-staff-key')) ? next() : next(new HttpError(403, 'Неверный ключ сотрудника')));
 
 const api = express.Router();
 // Ответы API не кешируем: меню и брони должны быть свежими (ETag всё равно экономит трафик)
@@ -295,6 +301,58 @@ api.post('/bookings/:id/finish', auth, (req, res) => {
   res.json(rowToBooking(getBooking(r.id)));
 });
 
+// ---------- Панель кампуса ----------
+api.post('/staff/login', (req, res) => {
+  const role = staffRole(String(req.body?.pin || ''));
+  if (!role) throw new HttpError(403, 'Неверный PIN');
+  res.json({ role });
+});
+
+const startOfDay = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+api.get('/staff/board', staff, (req, res) => {
+  sweep();
+  const scope = req.query.campusId && req.query.campusId !== 'all' ? String(req.query.campusId) : null;
+  const where = scope ? 'AND b.campus_id = ?' : '';
+  const args = scope ? [scope] : [];
+  const sel = `SELECT b.*, u.full_name, u.phone FROM bookings b JOIN users u ON u.tg_id = b.user_id`;
+  const withGuest = (r) => ({ ...rowToBooking(r), guest: { name: r.full_name || '', phone: r.phone || '' } });
+  const active = db.prepare(`${sel} WHERE b.status IN ('confirmed','checked_in') ${where} ORDER BY b.paid_at DESC`).all(...args);
+  const today = db.prepare(`${sel} WHERE b.created_at >= ? ${where} ORDER BY b.created_at DESC`).all(startOfDay(), ...args);
+  const paid = today.filter((b) => b.paid_at);
+  const blocked = new Set(db.prepare('SELECT campus_id, seat_id FROM seat_blocks').all().map((b) => `${b.campus_id}:${b.seat_id}`));
+  const holding = new Map(db.prepare(`SELECT campus_id, seat_id, status, code FROM bookings WHERE status IN (${HOLDING.map(() => '?').join(',')})`).all(...HOLDING).map((b) => [`${b.campus_id}:${b.seat_id}`, b]));
+  res.json({
+    bookings: active.map(withGuest),
+    recent: today.filter((b) => ['expired', 'completed', 'cancelled'].includes(b.status)).slice(0, 12).map(withGuest),
+    stats: { bookings: paid.length, arrived: paid.filter((b) => b.checked_in_at).length, expired: paid.filter((b) => b.status === 'expired').length, deposits: paid.reduce((s, b) => s + b.total, 0) },
+    campuses: CAMPUSES.filter((c) => !scope || c.id === scope).map((c) => ({
+      id: c.id, name: c.name,
+      zones: c.zones.map((z) => ({ key: z.key, name: z.name, cols: z.cols, seats: z.seats.map((s) => {
+        const k = `${c.id}:${s.id}`; const b = holding.get(k);
+        return { id: s.id, state: blocked.has(k) ? 'blocked' : b ? (b.status === 'checked_in' ? 'seated' : 'waiting') : 'free', code: b?.code };
+      }) })),
+    })),
+    storage: 'server',
+  });
+});
+
+api.post('/staff/bookings/:id/order', staff, (req, res) => {
+  const status = String(req.body?.status || '');
+  if (!['new', 'preparing', 'served'].includes(status)) throw new HttpError(400, 'Неизвестный статус заказа');
+  const r = getBooking(req.params.id);
+  if (!r) throw new HttpError(404, 'Бронь не найдена');
+  db.prepare('UPDATE bookings SET order_status=? WHERE id=?').run(status, r.id);
+  res.json(rowToBooking(getBooking(r.id)));
+});
+
+api.post('/staff/seats/block', staff, (req, res) => {
+  const { campusId, seatId, blocked } = req.body || {};
+  if (!findSeat(campusId, seatId)) throw new HttpError(404, 'Место не найдено');
+  if (blocked) db.prepare('INSERT OR IGNORE INTO seat_blocks (campus_id, seat_id) VALUES (?, ?)').run(campusId, seatId);
+  else db.prepare('DELETE FROM seat_blocks WHERE campus_id=? AND seat_id=?').run(campusId, seatId);
+  res.json({ ok: true });
+});
+
 // ---------- Сотрудник кампуса ----------
 api.get('/staff/bookings', staff, (req, res) => {
   const rows = db.prepare(`SELECT b.*, u.full_name, u.phone FROM bookings b JOIN users u ON u.tg_id=b.user_id
@@ -305,7 +363,7 @@ api.get('/staff/bookings', staff, (req, res) => {
 
 api.post('/staff/checkin', staff, (req, res) => {
   const code = String(req.body?.code || '').trim().toUpperCase().replace(/^SAFIA:/, '');
-  const r = db.prepare('SELECT * FROM bookings WHERE code=?').get(code);
+  const r = req.body?.id ? getBooking(String(req.body.id)) : db.prepare('SELECT * FROM bookings WHERE code=?').get(code);
   if (!r) throw new HttpError(404, 'Код не найден');
   if (r.status === 'expired') throw new HttpError(409, 'Бронь сгорела: гость не пришёл вовремя');
   if (r.status !== 'confirmed') throw new HttpError(409, `Чек-ин невозможен (статус: ${r.status})`);
@@ -314,7 +372,7 @@ api.post('/staff/checkin', staff, (req, res) => {
 
 function checkIn(r) {
   const t = now();
-  db.prepare(`UPDATE bookings SET status='checked_in', checked_in_at=?, ends_at=? WHERE id=?`).run(t, t + cfg.sessionHours * 60 * MIN, r.id);
+  db.prepare(`UPDATE bookings SET status='checked_in', checked_in_at=?, ends_at=?, order_status='preparing' WHERE id=?`).run(t, t + cfg.sessionHours * 60 * MIN, r.id);
   const b = rowToBooking(getBooking(r.id));
   sendMessage(r.user_id, `🎉 Добро пожаловать! Место <b>${b.seat.id}</b> ваше до <b>${hhmm(b.endsAt)}</b>. Заказ уже готовится.`);
   return b;

@@ -1,5 +1,5 @@
 import { tg } from './tg';
-import type { Booking, Campus, Config, MenuCategory, User } from './types';
+import type { Board, Booking, Campus, Config, MenuCategory, OrderStatus, StaffRole, User } from './types';
 import { t } from './i18n';
 
 // Dev-режим: ?dev=2 в адресе — войти другим тестовым пользователем
@@ -41,6 +41,12 @@ export const api = {
   staffBookings: (key: string, campusId?: string) =>
     req<(Booking & { guest: { name: string; phone: string } })[]>(`/staff/bookings${campusId ? `?campusId=${campusId}` : ''}`, { staffKey: key }),
   staffCheckin: (key: string, code: string) => post<Booking>('/staff/checkin', { code }, key),
+  // панель кампуса
+  staffLogin: (pin: string) => post<{ role: StaffRole }>('/staff/login', { pin }),
+  board: (pin: string, campusId: string) => req<Board>(`/staff/board?campusId=${encodeURIComponent(campusId)}`, { staffKey: pin }),
+  checkinById: (pin: string, id: string) => post<Booking>('/staff/checkin', { id }, pin),
+  setOrder: (pin: string, id: string, status: OrderStatus) => post<Booking>(`/staff/bookings/${id}/order`, { status }, pin),
+  blockSeat: (pin: string, campusId: string, seatId: string, blocked: boolean) => post<{ ok: true }>('/staff/seats/block', { campusId, seatId, blocked }, pin),
 };
 
 // Картинки SAFIA отдаём через их же оптимизатор Next.js (webp, нужный размер)

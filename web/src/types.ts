@@ -22,6 +22,8 @@ export type Booking = {
   total: number;
   createdAt: number; payDeadline: number | null; paidAt: number | null; expiresAt: number | null;
   checkedInAt: number | null; endsAt: number | null; finishedAt: number | null;
+  /** Заказ-залог: new — ещё не начали, preparing — готовят, served — выдан */
+  orderStatus?: OrderStatus;
 };
 
 export type User = {
@@ -37,3 +39,15 @@ export type Config = {
 
 export type Draft = { campusId: string; seatId: string; zone: string; features: string[] };
 export type Cart = Record<string, number>;
+
+export type OrderStatus = 'new' | 'preparing' | 'served';
+export type StaffRole = 'cashier' | 'manager';
+export type StaffBooking = Booking & { guest: { name: string; phone: string } };
+export type BoardSeatState = 'free' | 'waiting' | 'seated' | 'walkin' | 'blocked';
+export type Board = {
+  bookings: StaffBooking[];
+  recent: StaffBooking[];
+  stats: { bookings: number; arrived: number; expired: number; deposits: number };
+  campuses: { id: string; name: string; zones: { key: string; name: string; cols?: number; seats: { id: string; state: BoardSeatState; code?: string }[] }[] }[];
+  storage?: 'cloud' | 'local' | 'server';
+};

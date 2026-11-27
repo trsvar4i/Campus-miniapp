@@ -11,7 +11,7 @@ import Checkout from './screens/Checkout';
 import BookingScreen from './screens/BookingScreen';
 import Bookings from './screens/Bookings';
 import Profile from './screens/Profile';
-import Staff from './screens/Staff';
+import Panel from './screens/Panel';
 import { LegalBody } from './legal';
 import { DialogHost } from './components/Dialog';
 import { ToastHost } from './toast';
@@ -42,7 +42,7 @@ export default function App() {
       </div>
     );
   }
-  if (!intro) return <><Intro onDone={() => setIntro(true)} /><ToastHost /></>;
+  if (!intro && route.name !== 'staff') return <><Intro onDone={() => setIntro(true)} /><ToastHost /></>;
 
   const isTab = stack.length === 1;
   let screen;
@@ -54,13 +54,13 @@ export default function App() {
     case 'menu': screen = <MenuScreen />; break;
     case 'checkout': screen = <Checkout />; break;
     case 'booking': screen = <BookingScreen id={route.id} />; break;
-    case 'staff': screen = <Staff />; break;
+    case 'staff': screen = <Panel />; break;
     case 'legal': screen = <div className="page"><LegalBody id={route.doc} holdMinutes={config?.holdMinutes ?? 30} sessionHours={config?.sessionHours ?? 3} /></div>; break;
   }
 
   return (
     <>
-      {!isTab && !(window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData && (
+      {!isTab && route.name !== 'staff' && !(window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData && (
         <button className="web-back" onClick={back} aria-label={t('Назад')}>‹</button>
       )}
       <main key={JSON.stringify(route)} className="screen">{screen}</main>

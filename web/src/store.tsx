@@ -53,7 +53,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState<MenuCategory[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cart, setCart] = useState<Cart>({});
-  const [stack, setStack] = useState<Route[]>([{ name: 'home' }]);
+  const [stack, setStack] = useState<Route[]>(() =>
+    new URLSearchParams(location.search).has('panel') ? [{ name: 'home' }, { name: 'staff' }] : [{ name: 'home' }]);
 
   const refreshMe = useCallback(async () => {
     const me = await api.me();
