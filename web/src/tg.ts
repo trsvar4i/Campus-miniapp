@@ -41,17 +41,6 @@ export function openInvoice(url: string): Promise<'paid' | 'cancelled' | 'failed
   });
 }
 
-export function confirmPopup(message: string, okText = 'Да'): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (W?.showPopup && inTelegram) {
-      W.showPopup(
-        { message, buttons: [{ id: 'ok', type: 'destructive', text: okText }, { id: 'no', type: 'cancel' }] },
-        (id: string) => resolve(id === 'ok'),
-      );
-    } else resolve(window.confirm(message));
-  });
-}
-
 export function requestPhone(): Promise<string | null> {
   return new Promise((resolve) => {
     if (!W?.requestContact || !inTelegram) { resolve(null); return; }

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, sum } from '../api';
 import { useStore } from '../store';
-import { confirmPopup, haptic, openMap } from '../tg';
+import { haptic, openMap } from '../tg';
+import { confirmDialog } from '../components/Dialog';
 import type { Booking } from '../types';
 import { FeatureIcon, Icon, ProductImg, QR, Ring, Spinner, hhmm, mmss, useNow } from '../components/ui';
 
@@ -52,17 +53,24 @@ export default function BookingScreen({ id }: { id: string }) {
   if (!b) return <div className="page"><Spinner /></div>;
 
   const cancel = async () => {
-    const msg = b.status === 'confirmed'
-      ? 'Отменить бронь? Залог не возвращается — место освободится для других.'
-      : 'Отменить бронь?';
-    if (!(await confirmPopup(msg, 'Отменить бронь'))) return;
+    haptic.warning();
+    const ok = await confirmDialog({
+      title: `Отменить бронь ${b.seat.id}?`,
+      message: b.status === 'confirmed' ? `Залог ${sum(b.total)} не вернётся, а место сразу станет свободным для других.` : undefined,
+      ok: 'Отменить бронь', cancel: 'Оставить', danger: true, icon: 'flame',
+    });
+    if (!ok) return;
     await api.cancel(b.id).then(setB).catch((e) => toast(e.message));
     haptic.warning();
     refreshMe();
   };
 
   const finish = async () => {
-    if (!(await confirmPopup('Освободить место и завершить сессию?', 'Завершить'))) return;
+    const ok = await confirmDialog({
+      title: 'Освободить место?', message: `Сессия на месте ${b.seat.id} завершится, место станет свободным.`,
+      ok: 'Освободить', cancel: 'Остаться', icon: 'chair',
+    });
+    if (!ok) return;
     await api.finish(b.id).then(setB).catch((e) => toast(e.message));
     haptic.success();
     refreshMe();

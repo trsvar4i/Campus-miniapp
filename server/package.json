@@ -7,7 +7,8 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
-    "scrape": "node scrape-menu.mjs"
+    "scrape": "node scrape-menu.mjs data/bakery-menu.json && node build-menu.mjs",
+    "menu": "node build-menu.mjs"
   },
   "keywords": [],
   "author": "",

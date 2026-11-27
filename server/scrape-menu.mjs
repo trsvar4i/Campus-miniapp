@@ -36,5 +36,5 @@ for (const c of cats) {
   for (const i of c.items) if (!seenIds.has(i.id)) { seenIds.add(i.id); merged.get(k).items.push(i); }
 }
 const out = [...merged.values()].filter((c) => c.items.length);
-fs.writeFileSync(process.argv[2] || new URL('./data/menu.json', import.meta.url), JSON.stringify(out));
+fs.writeFileSync(process.argv[2] || new URL('./data/bakery-menu.json', import.meta.url), JSON.stringify(out));
 console.log('categories:', out.length, 'items:', seenIds.size);

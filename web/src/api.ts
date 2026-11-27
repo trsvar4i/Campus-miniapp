@@ -37,7 +37,8 @@ export const api = {
 };
 
 // Картинки SAFIA отдаём через их же оптимизатор Next.js (webp, нужный размер)
+// Фото с safiabakery.uz идут через их оптимизатор, фото с доставки (cc.safiadelivery.com) — напрямую
 export const img = (src: string, w = 384) =>
-  src ? `https://safiabakery.uz/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75` : '';
+  !src ? '' : src.includes('cc.safiadelivery.com') ? src : `https://safiabakery.uz/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 
 export const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/,/g, ' ')} сум`;

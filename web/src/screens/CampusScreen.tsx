@@ -10,6 +10,12 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
   const [campus, setCampus] = useState<Campus | null>(null);
   const [zoneKey, setZoneKey] = useState<string>('');
   const [seat, setSeat] = useState<Seat | null>(null);
+  const [denied, setDenied] = useState<{ id: string; n: number } | null>(null);
+  useEffect(() => {
+    if (!denied) return;
+    const t = window.setTimeout(() => setDenied(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [denied]);
 
   useEffect(() => {
     const load = () => api.campus(id).then((c) => {
@@ -33,7 +39,12 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
   const freeIn = (z: Zone) => z.seats!.filter((s) => !s.busy).length;
 
   const pick = (s: Seat) => {
-    if (s.busy && !s.mine) { haptic.error(); return; }
+    if (s.busy && !s.mine) {
+      haptic.error();
+      setDenied((d) => ({ id: s.id, n: (d?.n ?? 0) + 1 })); // n — чтобы анимация перезапускалась при повторном нажатии
+      return;
+    }
+    setDenied(null);
     haptic.tap();
     setSeat(seat?.id === s.id ? null : s);
   };
@@ -87,17 +98,24 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
           <div className="seat-grid" style={{ gridTemplateColumns: `repeat(${zone.cols}, 1fr)` }}>
             {zone.seats!.map((s) => (
               <button
-                key={s.id}
-                className={`seat ${s.busy ? (s.mine ? 'mine' : 'busy') : 'free'} ${seat?.id === s.id ? 'sel' : ''} z-${zone.key}`}
+                key={denied?.id === s.id ? `${s.id}-${denied.n}` : s.id}
+                className={`seat ${s.busy ? (s.mine ? 'mine' : 'busy') : 'free'} ${seat?.id === s.id ? 'sel' : ''} ${denied?.id === s.id ? 'denied' : ''} z-${zone.key}`}
                 onClick={() => pick(s)}
                 aria-label={`Место ${s.id}${s.busy ? ', занято' : ''}`}
               >
                 {s.id}
+                {s.busy && !s.mine && <i className="seat-lock"><Icon name="lock" size={12} /></i>}
                 {s.features.includes('hdmi') && <i className="seat-badge"><Icon name="hdmi" size={11} /></i>}
               </button>
             ))}
           </div>
           <div className="floor-label bottom">{zone.key === 'window' ? 'окна' : 'вход'}</div>
+          {denied && (
+            <div key={denied.n} className="seat-denied" role="status" aria-live="polite">
+              <Icon name="lock" size={16} />
+              <span>Место <b>{denied.id}</b> уже занято — выберите свободное</span>
+            </div>
+          )}
         </div>
       </section>
 

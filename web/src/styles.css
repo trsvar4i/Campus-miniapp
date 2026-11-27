@@ -337,22 +337,17 @@ p { margin: 0; }
 .legal-sheet .btn { position: sticky; bottom: 0; flex: none; }
 .link.small { font-size: inherit; }
 
-/* Меню: избранное и «Сразу» */
-.menu-tools { display: flex; gap: 8px; }
-.menu-tools .search { flex: 1; min-width: 0; }
-.ready-toggle { flex: none; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); font-weight: 700; font-size: 14px; color: var(--ink); border: 1.5px solid transparent; }
-.ready-toggle .icon { color: var(--gold-deep); }
-.ready-toggle.on { background: var(--ink); color: #fff; }
-.ready-toggle.on .icon { color: var(--gold); }
+/* Меню: избранное и подзаголовки */
 .product-img { position: relative; }
-.tag-ready { position: absolute; left: 8px; top: 8px; background: rgba(26, 26, 26, 0.78); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; backdrop-filter: blur(4px); }
 .fav { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.92); color: #9a9188; }
 .fav.static { position: static; flex: none; background: var(--bg); width: 40px; height: 40px; }
 .fav.on { color: #d64545; }
 .fav.on .icon path { fill: currentColor; }
 .cat-fav { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fdeeee; color: #d64545; }
 .cat-fav .icon path { fill: currentColor; }
-.ready-note { margin: -4px 0 0; font-size: 13px; font-weight: 600; color: var(--green); }
+.menu-section { display: flex; flex-direction: column; gap: 10px; }
+.menu-section + .menu-section { margin-top: 14px; }
+.menu-sub { font-size: 18px; font-weight: 800; margin: 4px 2px 0; }
 
 /* Этапы брони */
 .progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -367,3 +362,36 @@ p { margin: 0; }
 .repeat-card .grow { min-width: 0; }
 .repeat-card .grow span { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .repeat-card em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--gold-deep); flex: none; }
+
+/* Занятое место: тряска, замок и подсказка */
+.floor { position: relative; }
+.seat-lock { position: absolute; bottom: 3px; right: 3px; display: flex; color: #c4c4c4; font-style: normal; }
+.seat.denied { animation: seat-shake 0.45s cubic-bezier(.36,.07,.19,.97) both; background: #fdeeee; color: var(--red); box-shadow: 0 0 0 2px rgba(214, 69, 69, 0.35); }
+.seat.denied .seat-lock { color: var(--red); }
+@keyframes seat-shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+.seat-denied { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; background: var(--ink); color: #fff; font-size: 13px; font-weight: 600; padding: 10px 14px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); animation: denied-in 2.4s ease both; z-index: 2; pointer-events: none; }
+.seat-denied .icon { color: #ff8a8a; }
+.seat-denied b { color: var(--gold); }
+@keyframes denied-in {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(0.96); }
+  8%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 4px); }
+}
+@media (prefers-reduced-motion: reduce) { .seat.denied, .seat-denied { animation: none; } }
+
+/* Диалог подтверждения */
+.dialog-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(20, 17, 12, 0.45); display: grid; place-items: center; padding: 24px; animation: fade 0.18s ease both; }
+.dialog { width: 100%; max-width: 360px; background: #fff; border-radius: 24px; padding: 22px 20px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25); animation: dialog-in 0.22s cubic-bezier(.2,.9,.3,1.2) both; }
+@keyframes dialog-in { from { opacity: 0; transform: scale(0.92) translateY(8px); } to { opacity: 1; transform: none; } }
+.dialog-icon { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold-deep); margin-bottom: 4px; }
+.dialog-icon.danger { background: #fdeeee; color: var(--red); }
+.dialog h3 { margin: 0; font-size: 18px; font-weight: 800; }
+.dialog p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 10px; }
+.dialog-actions .btn { height: 48px; font-size: 15px; }
+.btn-danger { background: var(--red); color: #fff; }

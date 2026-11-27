@@ -1,4 +1,4 @@
-export type MenuItem = { id: string; name: string; description: string; price: number; image: string };
+export type MenuItem = { id: string; name: string; description: string; price: number; image: string; sub?: string };
 export type MenuCategory = { id: string; name: string; icon: string | null; items: MenuItem[] };
 
 export type Seat = { id: string; row: number; col: number; features: string[]; busy?: boolean; mine?: boolean };

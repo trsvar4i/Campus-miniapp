@@ -152,6 +152,8 @@ function auth(req, _res, next) {
 const staff = (req, _res, next) => (req.get('x-staff-key') === cfg.staffKey ? next() : next(new HttpError(403, 'Неверный ключ сотрудника')));
 
 const api = express.Router();
+// Ответы API не кешируем: меню и брони должны быть свежими (ETag всё равно экономит трафик)
+api.use((_req, res, next) => { res.set('Cache-Control', 'no-cache'); next(); });
 
 api.get('/config', (_req, res) => res.json({
   holdMinutes: cfg.holdMinutes, payWindowMinutes: cfg.payWindowMinutes, sessionHours: cfg.sessionHours,

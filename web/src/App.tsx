@@ -12,6 +12,7 @@ import Bookings from './screens/Bookings';
 import Profile from './screens/Profile';
 import Staff from './screens/Staff';
 import { LegalBody } from './legal';
+import { DialogHost } from './components/Dialog';
 
 const TABS = [
   { name: 'home', label: 'Кампусы', icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -68,6 +69,7 @@ export default function App() {
         </nav>
       )}
       {toastMsg && <div className="toast">{toastMsg}</div>}
+      <DialogHost />
     </>
   );
 }
