@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useStore } from '../store';
 import { haptic, openMap } from '../tg';
 import type { Campus, Seat, Zone } from '../types';
-import { BottomBar, FeatureIcon, Icon, Spinner } from '../components/ui';
+import { BottomBar, Count, FeatureIcon, Icon, Spinner } from '../components/ui';
 
 export default function CampusScreen({ id, seatId }: { id: string; seatId?: string }) {
   const { config, active, setDraft, push, toast } = useStore();
@@ -51,7 +51,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
 
   const next = () => {
     if (!seat) return;
-    if (active) { toast('У вас уже есть активная бронь'); return; }
+    if (active) { toast('У вас уже есть активная бронь', 'warning'); return; }
     haptic.impact('medium');
     setDraft({ campusId: campus.id, seatId: seat.id, zone: zone.name, features: seat.features });
     push({ name: 'menu' });
@@ -67,7 +67,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
           <span><Icon name="clock" size={15} /> {campus.hours}</span>
         </div>
         <div className="hero-actions">
-          <div className="hero-stat"><b>{campus.free}</b><span>свободно</span></div>
+          <div className="hero-stat"><b><Count value={campus.free} /></b><span>свободно</span></div>
           <div className="hero-stat"><b>{campus.total}</b><span>всего мест</span></div>
           <button className="btn btn-glass btn-sm" onClick={() => openMap(campus.lat, campus.lng)}>Маршрут</button>
         </div>

@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './api';
 import type { Booking, Cart, Config, Draft, MenuCategory, MenuItem, User } from './types';
 import { haptic } from './tg';
+import { notify, type ToastKind } from './toast';
 
 export type Route =
   | { name: 'home' }
@@ -32,9 +33,8 @@ type Store = {
   push: (r: Route) => void;
   back: () => void;
   reset: (r: Route) => void;
-  toast: (msg: string) => void;
+  toast: (msg: string, kind?: ToastKind) => void;
   repeat: (b: Booking) => void;
-  toastMsg: string | null;
   bootError: string | null;
 };
 
@@ -49,8 +49,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cart, setCart] = useState<Cart>({});
   const [stack, setStack] = useState<Route[]>([{ name: 'home' }]);
-  const [toastMsg, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<number>(0);
 
   const refreshMe = useCallback(async () => {
     const me = await api.me();
@@ -70,11 +68,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const itemById = useMemo(() => new Map(menu.flatMap((c) => c.items.map((i) => [i.id, i]))), [menu]);
 
-  const toast = useCallback((msg: string) => {
-    setToast(msg);
-    window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToast(null), 2600);
-  }, []);
+  // По умолчанию — ошибка: почти все вызовы показывают сообщение сервера из catch
+  const toast = useCallback((msg: string, kind: ToastKind = 'error') => notify(msg, kind), []);
 
   const value: Store = {
     config, user, setUser, active, refreshMe, menu, itemById,
@@ -89,7 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     push: (r) => { setStack((s) => [...s, r]); window.scrollTo(0, 0); },
     back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     reset: (r) => { setStack([r]); window.scrollTo(0, 0); },
-    toast, toastMsg, bootError,
+    toast, bootError,
     // «Повторить»: тот же заказ в корзину и тот же кампус с выбранным местом (если оно свободно)
     repeat: (b) => {
       const next: Cart = {};
@@ -97,7 +92,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCart(next);
       haptic.impact();
       const missing = b.items.length - Object.keys(next).length;
-      if (missing) toast(missing === b.items.length ? 'Этих позиций больше нет в меню' : 'Часть позиций больше нет в меню');
+      if (missing) toast(missing === b.items.length ? 'Этих позиций больше нет в меню' : 'Часть позиций больше нет в меню', 'warning');
       setStack((s) => [...s, { name: 'campus', id: b.campus.id, seatId: b.seat.id }]);
       window.scrollTo(0, 0);
     },

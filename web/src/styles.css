@@ -395,3 +395,30 @@ p { margin: 0; }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-top: 10px; }
 .dialog-actions .btn { height: 48px; font-size: 15px; }
 .btn-danger { background: var(--red); color: #fff; }
+
+/* ——— Компоненты библиотеки aliakseych/components ——— */
+/* NumberFlow: цифры наследуют шрифт и не прыгают по ширине */
+.nf { font-variant-numeric: tabular-nums; --number-flow-mask-height: 0.2em; }
+.nf-clock { display: inline-flex; align-items: baseline; font-variant-numeric: tabular-nums; }
+
+/* Шторка товара (vaul) */
+.drawer-overlay { position: fixed; inset: 0; z-index: 40; background: rgba(20, 17, 12, 0.45); }
+.drawer-content { position: fixed; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 41; outline: none; animation: none; max-height: 92vh; }
+.drawer-handle { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: -4px auto 4px; flex: none; }
+.sheet-sub { align-self: flex-start; margin-top: -6px; font-size: 12px; font-weight: 700; color: var(--gold-deep); background: var(--gold-soft); padding: 3px 9px; border-radius: 8px; }
+
+/* Оплата: lattice-loader */
+.pay-overlay { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px; background: rgba(247, 243, 236, 0.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: fade 0.2s ease both; }
+.pay-card { display: flex; flex-direction: column; align-items: center; gap: 14px; background: #fff; border-radius: 28px; padding: 30px 26px 24px; min-width: 260px; box-shadow: 0 24px 60px rgba(60, 45, 20, 0.18); animation: dialog-in 0.26s cubic-bezier(.2,.9,.3,1.2) both; transition: box-shadow 0.4s; }
+.pay-card .lattice-loader { flex-direction: column; gap: 16px; font-weight: 800; color: var(--ink); }
+.pay-card.s-done { box-shadow: 0 24px 60px rgba(47, 158, 102, 0.25); }
+.pay-card.s-error { box-shadow: 0 24px 60px rgba(214, 69, 69, 0.22); }
+.pay-card p { margin: 0; }
+
+/* Код брони: символы-«шум» бледнее настоящих */
+.code-scramble { color: var(--gold-deep); opacity: 0.55; }
+
+/* Cloudlet: шрифт и цвета SAFIA */
+.cloudlet-host[data-theme] { --cloudlet-font-family: inherit; --cloudlet-background: #1a1a1a; --cloudlet-foreground: #fff; }
+.img-ph { width: 100%; height: 100%; display: grid; place-items: center; background: var(--gold-soft); color: var(--gold-deep); }
+.img-ph .icon { opacity: 0.6; }

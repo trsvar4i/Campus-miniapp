@@ -2,12 +2,16 @@ import { useState } from 'react';
 import { api, sum } from '../api';
 import { useStore } from '../store';
 import { haptic, openInvoice } from '../tg';
-import { BottomBar, Checkbox, FeatureIcon, ProductImg, Stepper } from '../components/ui';
+import { BottomBar, Checkbox, FeatureIcon, Money, ProductImg, Stepper } from '../components/ui';
+import { LatticeLoader } from '../components/lib/lattice-loader';
 
 export default function Checkout() {
   const { draft, cart, setQty, itemById, config, clearCart, setDraft, reset, push, back, refreshMe, toast } = useStore();
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Экран оплаты: точки «думают», затем складываются в галочку (lattice-loader из библиотеки)
+  const [pay, setPay] = useState<null | 'working' | 'done' | 'error'>(null);
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const hold = config?.holdMinutes ?? 30;
 
   const lines = Object.entries(cart).map(([id, qty]) => ({ item: itemById.get(id)!, qty })).filter((l) => l.item);
@@ -15,8 +19,10 @@ export default function Checkout() {
 
   if (!draft) return null;
 
-  const pay = async () => {
+  const submit = async () => {
     setBusy(true);
+    setPay('working');
+    const started = Date.now(); // в демо оплата мгновенная — даём анимации ожидания хотя бы секунду
     try {
       const { booking, invoiceUrl, demo } = await api.createBooking({
         campusId: draft.campusId, seatId: draft.seatId,
@@ -28,12 +34,16 @@ export default function Checkout() {
         const status = await openInvoice(invoiceUrl);
         if (status === 'cancelled' || status === 'failed') {
           await api.cancel(booking.id).catch(() => {});
+          setPay(null);
           haptic.warning();
-          toast(status === 'failed' ? 'Оплата не прошла' : 'Оплата отменена');
+          toast(status === 'failed' ? 'Оплата не прошла' : 'Оплата отменена', status === 'failed' ? 'error' : 'warning');
           return;
         }
       }
+      await wait(Math.max(0, 1100 - (Date.now() - started)));
       haptic.success();
+      setPay('done');
+      await wait(1200);
       clearCart();
       setDraft(null);
       await refreshMe();
@@ -41,6 +51,9 @@ export default function Checkout() {
       push({ name: 'booking', id: booking.id });
     } catch (e) {
       haptic.error();
+      setPay('error');
+      await wait(1300);
+      setPay(null);
       toast((e as Error).message);
     } finally { setBusy(false); }
   };
@@ -73,7 +86,7 @@ export default function Checkout() {
             </div>
           ))}
         </div>
-        <div className="row between total"><span>Итого</span><b>{sum(total)}</b></div>
+        <div className="row between total"><span>Итого</span><b><Money value={total} /></b></div>
       </section>
 
       <section className="card rules">
@@ -102,10 +115,33 @@ export default function Checkout() {
         <p className="muted small center">Демо-режим: оплата имитируется. Подключите Click/Payme в @BotFather для реальных платежей.</p>
       )}
 
+      {pay && (
+        <div className="pay-overlay" role="dialog" aria-modal="true" aria-label="Оплата залога">
+          <div className={`pay-card s-${pay}`}>
+            <LatticeLoader
+              status={pay}
+              grid={4}
+              pattern="sweep"
+              cellSize={14}
+              gap={6}
+              fontSize={16}
+              showTimer={false}
+              color="var(--gold-deep)"
+              doneColor="var(--green)"
+              errorColor="var(--red)"
+              label="Оплачиваем залог"
+              doneLabel={`Место ${draft.seatId} ваше`}
+              errorLabel="Оплата не прошла"
+            />
+            <p className="muted small">{pay === 'done' ? `У вас ${hold} минут, чтобы прийти` : pay === 'error' ? 'Деньги не списаны' : 'Не закрывайте приложение'}</p>
+          </div>
+        </div>
+      )}
+
       <BottomBar>
-        <button className="btn btn-primary btn-split" disabled={!agree || busy || !lines.length} onClick={pay}>
+        <button className="btn btn-primary btn-split" disabled={!agree || busy || !lines.length} onClick={submit}>
           <span>{busy ? 'Оформляем…' : 'Оплатить залог'}</span>
-          <b>{sum(total)}</b>
+          <b><Money value={total} /></b>
         </button>
       </BottomBar>
     </div>

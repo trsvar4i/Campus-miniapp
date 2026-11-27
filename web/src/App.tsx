@@ -13,6 +13,7 @@ import Profile from './screens/Profile';
 import Staff from './screens/Staff';
 import { LegalBody } from './legal';
 import { DialogHost } from './components/Dialog';
+import { ToastHost } from './toast';
 
 const TABS = [
   { name: 'home', label: 'Кампусы', icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -21,7 +22,7 @@ const TABS = [
 ] as const;
 
 export default function App() {
-  const { user, route, stack, back, reset, active, toastMsg, bootError, config } = useStore();
+  const { user, route, stack, back, reset, active, bootError, config } = useStore();
 
   useEffect(() => setBackButton(stack.length > 1 ? back : null), [stack.length, back]);
 
@@ -35,7 +36,7 @@ export default function App() {
       </div>
     );
   }
-  if (!user.registered) return <><Onboarding />{toastMsg && <div className="toast">{toastMsg}</div>}</>;
+  if (!user.registered) return <><Onboarding /><ToastHost /></>;
 
   const isTab = stack.length === 1;
   let screen;
@@ -68,7 +69,7 @@ export default function App() {
           ))}
         </nav>
       )}
-      {toastMsg && <div className="toast">{toastMsg}</div>}
+      <ToastHost />
       <DialogHost />
     </>
   );

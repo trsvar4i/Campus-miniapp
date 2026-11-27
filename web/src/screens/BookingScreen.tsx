@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { api, sum } from '../api';
 import { useStore } from '../store';
 import { haptic, openMap } from '../tg';
 import { confirmDialog } from '../components/Dialog';
+// decrypted-text тянет motion (~90 КБ) — грузим отдельным чанком, только на экране брони
+const DecryptedText = lazy(() => import('../components/lib/decrypted-text').then((m) => ({ default: m.DecryptedText })));
 import type { Booking } from '../types';
-import { FeatureIcon, Icon, ProductImg, QR, Ring, Spinner, hhmm, mmss, useNow } from '../components/ui';
+import { Clock, FeatureIcon, Icon, ProductImg, QR, Ring, Spinner, hhmm, useNow } from '../components/ui';
 
 export const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Ожидает оплаты',
@@ -60,7 +62,8 @@ export default function BookingScreen({ id }: { id: string }) {
       ok: 'Отменить бронь', cancel: 'Оставить', danger: true, icon: 'flame',
     });
     if (!ok) return;
-    await api.cancel(b.id).then(setB).catch((e) => toast(e.message));
+    const ok2 = await api.cancel(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
+    if (ok2) toast(`Бронь ${b.seat.id} отменена, место свободно`, 'info');
     haptic.warning();
     refreshMe();
   };
@@ -71,7 +74,8 @@ export default function BookingScreen({ id }: { id: string }) {
       ok: 'Освободить', cancel: 'Остаться', icon: 'chair',
     });
     if (!ok) return;
-    await api.finish(b.id).then(setB).catch((e) => toast(e.message));
+    const ok2 = await api.finish(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
+    if (ok2) toast('Спасибо, что были в SAFIA Campus!', 'success');
     haptic.success();
     refreshMe();
   };
@@ -93,7 +97,7 @@ export default function BookingScreen({ id }: { id: string }) {
         <section className="timer-card">
           <Ring progress={leftHold / hold} tone={urgent ? 'red' : 'gold'}>
             <div className="ring-label">осталось</div>
-            <div className={`ring-time ${urgent ? 'urgent' : ''}`}>{mmss(leftHold)}</div>
+            <div className={`ring-time ${urgent ? 'urgent' : ''}`}><Clock ms={leftHold} /></div>
             <div className="ring-label">до {hhmm(b.expiresAt!)}</div>
           </Ring>
           <p className="center">Придите в <b>SAFIA · {b.campus.name}</b> и покажите QR на кассе — получите заказ и займёте место <b>{b.seat.id}</b>.</p>
@@ -104,7 +108,7 @@ export default function BookingScreen({ id }: { id: string }) {
         <section className="timer-card ok">
           <Ring progress={leftSession / sessionLen} tone="green">
             <div className="ring-label">место ваше ещё</div>
-            <div className="ring-time long">{mmss(leftSession)}</div>
+            <div className="ring-time long"><Clock ms={leftSession} /></div>
             <div className="ring-label">до {hhmm(b.endsAt!)}</div>
           </Ring>
           <p className="center">Приятной учёбы. Ваш заказ готовится.</p>
@@ -122,7 +126,8 @@ export default function BookingScreen({ id }: { id: string }) {
       {(confirmed || checked) && (
         <section className="card ticket">
           <div className="ticket-qr"><QR value={`SAFIA:${b.code}`} /></div>
-          <div className="ticket-code">{b.code}</div>
+          {/* код «расшифровывается» один раз при показе (decrypted-text из библиотеки) */}
+          <div className="ticket-code"><Suspense fallback={b.code}><DecryptedText key={b.code} text={b.code} animateOn="view" sequential speed={45} characters="ABCDEFGHJKLMNPQRSTUVWXYZ0123456789" encryptedClassName="code-scramble" /></Suspense></div>
           <div className="muted small center">Код брони для кассира</div>
         </section>
       )}

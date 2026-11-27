@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
+import NumberFlow, { NumberFlowGroup } from '@number-flow/react';
 import { img } from '../api';
 
 // Линейные иконки 24×24, stroke — вместо эмодзи (одинаково выглядят на всех платформах)
@@ -44,7 +45,7 @@ export function Icon({ name, size = 18, className }: { name: string; size?: numb
 export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
   return (
     <label className={`check ${checked ? 'on' : ''}`}>
-      <input type="checkbox" checked={checked} onChange={(e) => { navigator.vibrate?.(5); onChange(e.target.checked); }} />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="check-box" aria-hidden="true"><Icon name="check" size={14} /></span>
       <span className="check-text">{children}</span>
     </label>
@@ -70,6 +71,30 @@ export const mmss = (ms: number) => {
   const ss = String(s % 60).padStart(2, '0');
   return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${String(m).padStart(2, '0')}:${ss}`;
 };
+
+// Анимированные цифры (@number-flow/react, как в marketing/pricing библиотеки): меняются «перекатом», а не скачком
+const SUM_FMT = { useGrouping: true, maximumFractionDigits: 0 } as const;
+/** Сумма в сумах: «23 000 сум» */
+export const Money = ({ value }: { value: number }) => (
+  <NumberFlow value={value} locales="ru-RU" format={SUM_FMT} suffix=" сум" className="nf" />
+);
+/** Просто число, например свободные места */
+export const Count = ({ value }: { value: number }) => <NumberFlow value={value} locales="ru-RU" className="nf" />;
+/** Обратный отсчёт мм:сс (или ч:мм:сс) с перекатом цифр */
+export function Clock({ ms }: { ms: number }) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const two = { minimumIntegerDigits: 2 } as const;
+  return (
+    <NumberFlowGroup>
+      <span className="nf-clock">
+        {h > 0 && <><NumberFlow value={h} trend={-1} className="nf" />:</>}
+        <NumberFlow value={m} format={two} trend={-1} className="nf" />:
+        <NumberFlow value={sec} format={two} trend={-1} digits={{ 1: { max: 5 } }} className="nf" />
+      </span>
+    </NumberFlowGroup>
+  );
+}
 
 export const hhmm = (t: number) => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
@@ -104,6 +129,8 @@ export function QR({ value, size = 180 }: { value: string; size?: number }) {
 
 export function ProductImg({ src, alt, w = 384 }: { src: string; alt: string; w?: number }) {
   const [failed, setFailed] = useState(false);
+  // нет фото у позиции (≈20 штук в меню) — показываем аккуратную заглушку вместо пустого <img src="">
+  if (!src) return <span className="img-ph" role="img" aria-label={alt}><Icon name="cup" size={28} /></span>;
   return (
     <img
       src={failed ? src : img(src, w)} alt={alt} loading="lazy" decoding="async"

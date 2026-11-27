@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { Booking, Campus } from '../types';
-import { Icon, Spinner, mmss, useNow } from '../components/ui';
+import { Count, Icon, Spinner, mmss, useNow } from '../components/ui';
 
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371, dLat = ((b.lat - a.lat) * Math.PI) / 180, dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -101,7 +101,7 @@ export default function Home() {
       <section className="hero-card" style={{ backgroundImage: 'linear-gradient(90deg, rgba(26,22,16,.82), rgba(26,22,16,.45) 60%, rgba(26,22,16,.1)), url(/img/campus-space.jpg)' }}>
         <div>
           <h1>Найди место<br />для учёбы</h1>
-          <p>{campuses ? `${totalFree} свободных мест в ${campuses.length} кампусах` : 'Загружаем кампусы…'}</p>
+          <p>{campuses ? <><Count value={totalFree} /> свободных мест в {campuses.length} кампусах</> : 'Загружаем кампусы…'}</p>
         </div>
       </section>
 
@@ -142,7 +142,7 @@ export default function Home() {
               <div className="campus-body">
                 <div className="campus-title">
                   <b>{c.name}</b>
-                  <span className={`avail avail-${level}`}>{c.free === 0 ? 'Мест нет' : `${c.free} свободно`}</span>
+                  <span className={`avail avail-${level}`}>{c.free === 0 ? 'Мест нет' : <><Count value={c.free} /> свободно</>}</span>
                 </div>
                 <div className="campus-addr">
                   {c.address}{pos && ` · ${distanceKm(pos, c).toFixed(1).replace('.', ',')} км`}

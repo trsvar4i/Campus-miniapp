@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Drawer } from 'vaul';
 import { img, sum } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { MenuCategory, MenuItem } from '../types';
 import { toggleFav, useFavs } from '../favs';
-import { BottomBar, Icon, ProductImg, Spinner, Stepper } from '../components/ui';
+import { BottomBar, Icon, Money, ProductImg, Spinner, Stepper } from '../components/ui';
 
 export default function MenuScreen() {
   const { menu, cart, setQty, draft, push } = useStore();
   const [cat, setCat] = useState<string>('');
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<MenuItem | null>(null);
+  // держим последний товар, пока шторка уезжает вниз
+  const lastOpen = useRef<MenuItem | null>(null);
+  if (open) lastOpen.current = open;
+  const shown = open ?? lastOpen.current;
   const chipsRef = useRef<HTMLDivElement>(null);
   const favs = useFavs();
 
@@ -133,31 +138,39 @@ export default function MenuScreen() {
       ))}
       {!items.length && <p className="muted center">Ничего не нашлось</p>}
 
-      {open && (
-        <div className="sheet-backdrop" onClick={() => setOpen(null)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-img"><ProductImg src={open.image} alt={open.name} w={640} /></div>
-            <div className="row between">
-              <h2>{open.name}</h2>
-              <button className={`fav static ${favs.includes(open.id) ? 'on' : ''}`} aria-label="Избранное" aria-pressed={favs.includes(open.id)} onClick={() => { haptic.tap(); toggleFav(open.id); }}><Icon name="heart" size={18} /></button>
-            </div>
-            <p className="muted pre">{open.description || 'Описание скоро появится.'}</p>
-            <div className="row between">
-              <b className="price-lg">{sum(open.price)}</b>
-              {cart[open.id] ? (
-                <Stepper value={cart[open.id]} onChange={(v) => setQty(open.id, v)} />
-              ) : (
-                <button className="btn btn-primary btn-sm" onClick={() => { haptic.impact(); setQty(open.id, 1); setOpen(null); }}>Добавить</button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Шторка товара на vaul (app-interface/drawer из библиотеки): тянется пальцем и смахивается вниз */}
+      <Drawer.Root open={!!open} onOpenChange={(o) => { if (!o) setOpen(null); }}>
+        <Drawer.Portal>
+          <Drawer.Overlay className="drawer-overlay" />
+          <Drawer.Content className="sheet drawer-content" aria-describedby={undefined}>
+            <div className="drawer-handle" aria-hidden="true" />
+            {shown && (
+              <>
+                <div className="sheet-img"><ProductImg src={shown.image} alt={shown.name} w={640} /></div>
+                <div className="row between">
+                  <Drawer.Title asChild><h2>{shown.name}</h2></Drawer.Title>
+                  <button className={`fav static ${favs.includes(shown.id) ? 'on' : ''}`} aria-label="Избранное" aria-pressed={favs.includes(shown.id)} onClick={() => { haptic.tap(); toggleFav(shown.id); }}><Icon name="heart" size={18} /></button>
+                </div>
+                {shown.sub && <span className="sheet-sub">{shown.sub}</span>}
+                <p className="muted pre">{shown.description || 'Описание скоро появится.'}</p>
+                <div className="row between">
+                  <b className="price-lg"><Money value={shown.price * Math.max(1, cart[shown.id] || 1)} /></b>
+                  {cart[shown.id] ? (
+                    <Stepper value={cart[shown.id]} onChange={(v) => setQty(shown.id, v)} />
+                  ) : (
+                    <button className="btn btn-primary btn-sm" onClick={() => { haptic.impact(); setQty(shown.id, 1); setOpen(null); }}>Добавить</button>
+                  )}
+                </div>
+              </>
+            )}
+          </Drawer.Content>
+        </Drawer.Portal>
+      </Drawer.Root>
 
       <BottomBar>
         <button className="btn btn-primary btn-split" disabled={!count} onClick={() => { haptic.impact('medium'); push({ name: 'checkout' }); }}>
           <span>{count ? `Далее · ${count} шт.` : 'Добавьте позицию'}</span>
-          {count > 0 && <b>{sum(total)}</b>}
+          {count > 0 && <b><Money value={total} /></b>}
         </button>
       </BottomBar>
     </div>

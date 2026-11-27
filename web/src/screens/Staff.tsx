@@ -28,7 +28,7 @@ export default function Staff() {
     try {
       const b = await api.staffCheckin(key, c);
       haptic.success();
-      toast(`${b.seat.id}: чек-ин выполнен`);
+      toast(`${b.seat.id}: чек-ин выполнен`, 'success');
       setCode('');
       load();
     } catch (e) { haptic.error(); toast((e as Error).message); }

@@ -21,8 +21,9 @@ server/   Node.js + Express + встроенный node:sqlite
   src/index.js      API, жизненный цикл брони, обработка платежей, таймеры
   src/campuses.js   кампусы, зоны, схемы мест
   src/telegram.js   Bot API, проверка подписи initData, long polling
-  data/menu.json    меню SAFIA (обновить: npm run menu:update)
+  data/menu.json    меню SAFIA: собирается build-menu.mjs из снимка safiadelivery.com (delivery-menu.txt)
 web/      React 19 + Vite + TypeScript — сам mini app
+  src/components/lib/  компоненты из библиотеки aliakseych/components (см. README там)
 ```
 
 ## Локальный запуск
