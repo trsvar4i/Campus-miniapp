@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { t } from './i18n';
+import { getLang } from './prefs';
 
 /**
  * ЧЕРНОВИК юридических документов. Перед запуском текст должен проверить юрист,
@@ -133,6 +135,7 @@ export function LegalBody({ id, holdMinutes, sessionHours }: { id: LegalDocId; h
     <article className="legal">
       <h2>{d.title}</h2>
       <p className="muted small">Редакция от {d.updated}</p>
+      {getLang() !== 'ru' && <p className="legal-note">{t('Документ действует в редакции на русском языке.')}</p>}
       {d.body({ holdMinutes, sessionHours })}
     </article>
   );

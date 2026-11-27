@@ -10,9 +10,7 @@ export function initTelegram() {
   W.ready();
   W.expand();
   try {
-    W.setHeaderColor?.('#f9f8f6');
-    W.setBackgroundColor?.('#f9f8f6');
-    W.setBottomBarColor?.('#ffffff');
+    // цвета шапки и фона Telegram выставляет prefs.ts под текущую тему
     W.disableVerticalSwipes?.();
   } catch { /* старые клиенты */ }
 }

@@ -14,15 +14,18 @@ import Staff from './screens/Staff';
 import { LegalBody } from './legal';
 import { DialogHost } from './components/Dialog';
 import { ToastHost } from './toast';
+import { t, t as tr } from './i18n';
+import { useLang } from './i18n';
 
 const TABS = [
-  { name: 'home', label: 'Кампусы', icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
-  { name: 'bookings', label: 'Брони', icon: 'M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 9 2 2 4-4' },
-  { name: 'profile', label: 'Профиль', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0' },
+  { name: 'home', label: 'Кампусы' as const, icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
+  { name: 'bookings', label: 'Брони' as const, icon: 'M7 3v3M17 3v3M4 8h16M5 5h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm4 9 2 2 4-4' },
+  { name: 'profile', label: 'Профиль' as const, icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0' },
 ] as const;
 
 export default function App() {
   const { user, route, stack, back, reset, active, bootError, config } = useStore();
+  useLang(); // смена языка перерисовывает всё приложение (t() читает текущий язык)
 
   useEffect(() => setBackButton(stack.length > 1 ? back : null), [stack.length, back]);
 
@@ -31,7 +34,7 @@ export default function App() {
       <div className="splash">
         <img src="/safia-logo.png" alt="SAFIA" />
         {bootError
-          ? <div className="center"><p className="muted">{bootError}</p><button className="btn btn-ghost btn-sm" style={{ margin: '12px auto 0' }} onClick={() => location.reload()}>Повторить</button></div>
+          ? <div className="center"><p className="muted">{bootError}</p><button className="btn btn-ghost btn-sm" style={{ margin: '12px auto 0' }} onClick={() => location.reload()}>{t('Повторить')}</button></div>
           : <Spinner />}
       </div>
     );
@@ -55,7 +58,7 @@ export default function App() {
   return (
     <>
       {!isTab && !(window as { Telegram?: { WebApp?: { initData?: string } } }).Telegram?.WebApp?.initData && (
-        <button className="web-back" onClick={back} aria-label="Назад">‹</button>
+        <button className="web-back" onClick={back} aria-label={t('Назад')}>‹</button>
       )}
       <main key={JSON.stringify(route)} className="screen">{screen}</main>
       {isTab && (
@@ -63,7 +66,7 @@ export default function App() {
           {TABS.map((t) => (
             <button key={t.name} className={route.name === t.name ? 'on' : ''} onClick={() => { haptic.tap(); reset({ name: t.name }); }}>
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={t.icon} /></svg>
-              <span>{t.label}</span>
+              <span>{tr(t.label)}</span>
               {t.name === 'bookings' && active && active.status !== 'pending_payment' && <i className="tab-dot" />}
             </button>
           ))}

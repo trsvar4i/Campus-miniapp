@@ -3,6 +3,7 @@ import { api } from './api';
 import type { Booking, Cart, Config, Draft, MenuCategory, MenuItem, User } from './types';
 import { haptic } from './tg';
 import { notify, type ToastKind } from './toast';
+import { t } from './i18n';
 
 export type Route =
   | { name: 'home' }
@@ -69,7 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const itemById = useMemo(() => new Map(menu.flatMap((c) => c.items.map((i) => [i.id, i]))), [menu]);
 
   // По умолчанию — ошибка: почти все вызовы показывают сообщение сервера из catch
-  const toast = useCallback((msg: string, kind: ToastKind = 'error') => notify(msg, kind), []);
+  const toast = useCallback((msg: string, kind: ToastKind = 'error') => notify(t(msg), kind), []); // t(): переводим и сообщения сервера
 
   const value: Store = {
     config, user, setUser, active, refreshMe, menu, itemById,
@@ -92,7 +93,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCart(next);
       haptic.impact();
       const missing = b.items.length - Object.keys(next).length;
-      if (missing) toast(missing === b.items.length ? 'Этих позиций больше нет в меню' : 'Часть позиций больше нет в меню', 'warning');
+      if (missing) toast(missing === b.items.length ? t('Этих позиций больше нет в меню') : t('Часть позиций больше нет в меню'), 'warning');
       setStack((s) => [...s, { name: 'campus', id: b.campus.id, seatId: b.seat.id }]);
       window.scrollTo(0, 0);
     },

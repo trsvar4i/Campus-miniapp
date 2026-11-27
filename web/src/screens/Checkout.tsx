@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { haptic, openInvoice } from '../tg';
 import { BottomBar, Checkbox, FeatureIcon, Money, ProductImg, Stepper } from '../components/ui';
 import { LatticeLoader } from '../components/lib/lattice-loader';
+import { t } from '../i18n';
 
 export default function Checkout() {
   const { draft, cart, setQty, itemById, config, clearCart, setDraft, reset, push, back, refreshMe, toast } = useStore();
@@ -36,7 +37,7 @@ export default function Checkout() {
           await api.cancel(booking.id).catch(() => {});
           setPay(null);
           haptic.warning();
-          toast(status === 'failed' ? 'Оплата не прошла' : 'Оплата отменена', status === 'failed' ? 'error' : 'warning');
+          toast(status === 'failed' ? t('Оплата не прошла') : t('Оплата отменена'), status === 'failed' ? 'error' : 'warning');
           return;
         }
       }
@@ -60,20 +61,20 @@ export default function Checkout() {
 
   return (
     <div className="page has-bottom">
-      <h1 className="title">Подтверждение</h1>
+      <h1 className="title">{t('Подтверждение')}</h1>
 
       <section className="card seat-summary">
         <div className="seat-big">{draft.seatId}</div>
         <div className="grow">
-          <b>{draft.zone}</b>
+          <b>{t(draft.zone)}</b>
           <div className="features compact">
-            {draft.features.map((f) => <span key={f} className="feature"><FeatureIcon name={f} /> {config?.features[f]}</span>)}
+            {draft.features.map((f) => <span key={f} className="feature"><FeatureIcon name={f} /> {t(config?.features[f] ?? f)}</span>)}
           </div>
         </div>
       </section>
 
       <section className="card">
-        <div className="row between"><b>Залог — ваш заказ</b><button className="link" onClick={back}>Изменить</button></div>
+        <div className="row between"><b>{t('Залог — ваш заказ')}</b><button className="link" onClick={back}>{t('Изменить')}</button></div>
         <div className="lines">
           {lines.map(({ item, qty }) => (
             <div key={item.id} className="line">
@@ -86,37 +87,37 @@ export default function Checkout() {
             </div>
           ))}
         </div>
-        <div className="row between total"><span>Итого</span><b><Money value={total} /></b></div>
+        <div className="row between total"><span>{t('Итого')}</span><b><Money value={total} /></b></div>
       </section>
 
       <section className="card rules">
-        <h3>Как это работает</h3>
+        <h3>{t('Как это работает')}</h3>
         <ol className="steps">
           <li>
-            <b>Оплатите залог</b>
-            <span>Место {draft.seatId} сразу закрепляется за вами.</span>
+            <b>{t('Оплатите залог')}</b>
+            <span>{t('Место {seat} сразу закрепляется за вами.', { seat: draft.seatId })}</span>
           </li>
           <li>
-            <b>Придите за {hold} минут</b>
-            <span>Покажите QR на кассе SAFIA — получите заказ и займёте место.</span>
+            <b>{t('Придите за {n} минут', { n: hold })}</b>
+            <span>{t('Покажите QR на кассе SAFIA — получите заказ и займёте место.')}</span>
           </li>
           <li className="warn">
-            <b>Не успели — бронь сгорает</b>
-            <span>Залог не возвращается, место освобождается для других.</span>
+            <b>{t('Не успели — бронь сгорает')}</b>
+            <span>{t('Залог не возвращается, место освобождается для других.')}</span>
           </li>
         </ol>
         <Checkbox checked={agree} onChange={setAgree}>
-          Понимаю: если не приду за {hold} минут, залог не возвращается
+          {t('Понимаю: если не приду за {n} минут, залог не возвращается', { n: hold })}
         </Checkbox>
-        <p className="muted small">Оплачивая, вы соглашаетесь с <button className="link small" onClick={() => push({ name: 'legal', doc: 'offer' })}>публичной офертой</button>.</p>
+        <p className="muted small">{t('Оплачивая, вы соглашаетесь с')} <button className="link small" onClick={() => push({ name: 'legal', doc: 'offer' })}>{t('публичной офертой')}</button>.</p>
       </section>
 
       {config && !config.paymentsLive && (
-        <p className="muted small center">Демо-режим: оплата имитируется. Подключите Click/Payme в @BotFather для реальных платежей.</p>
+        <p className="muted small center">{t('Демо-режим: оплата имитируется. Подключите Click/Payme в @BotFather для реальных платежей.')}</p>
       )}
 
       {pay && (
-        <div className="pay-overlay" role="dialog" aria-modal="true" aria-label="Оплата залога">
+        <div className="pay-overlay" role="dialog" aria-modal="true" aria-label={t('Оплата залога')}>
           <div className={`pay-card s-${pay}`}>
             <LatticeLoader
               status={pay}
@@ -129,18 +130,18 @@ export default function Checkout() {
               color="var(--gold-deep)"
               doneColor="var(--green)"
               errorColor="var(--red)"
-              label="Оплачиваем залог"
-              doneLabel={`Место ${draft.seatId} ваше`}
-              errorLabel="Оплата не прошла"
+              label={t('Оплачиваем залог')}
+              doneLabel={t('Место {seat} ваше', { seat: draft.seatId })}
+              errorLabel={t('Оплата не прошла')}
             />
-            <p className="muted small">{pay === 'done' ? `У вас ${hold} минут, чтобы прийти` : pay === 'error' ? 'Деньги не списаны' : 'Не закрывайте приложение'}</p>
+            <p className="muted small">{pay === 'done' ? t('У вас {n} минут, чтобы прийти', { n: hold }) : pay === 'error' ? t('Деньги не списаны') : t('Не закрывайте приложение')}</p>
           </div>
         </div>
       )}
 
       <BottomBar>
         <button className="btn btn-primary btn-split" disabled={!agree || busy || !lines.length} onClick={submit}>
-          <span>{busy ? 'Оформляем…' : 'Оплатить залог'}</span>
+          <span>{busy ? t('Оформляем…') : t('Оплатить залог')}</span>
           <b><Money value={total} /></b>
         </button>
       </BottomBar>

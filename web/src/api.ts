@@ -1,5 +1,6 @@
 import { tg } from './tg';
 import type { Booking, Campus, Config, MenuCategory, User } from './types';
+import { t } from './i18n';
 
 // Dev-режим: ?dev=2 в адресе — войти другим тестовым пользователем
 const DEV_ID = Number(new URLSearchParams(location.search).get('dev')) || 1;
@@ -30,6 +31,7 @@ export const api = {
   createBooking: (b: { campusId: string; seatId: string; items: { id: string; qty: number }[] }) =>
     post<{ booking: Booking; invoiceUrl: string | null; demo: boolean }>('/bookings', b),
   payDemo: (id: string) => post<{ booking: Booking }>(`/bookings/${id}/pay-demo`),
+  demoCheckin: (id: string) => post<Booking>(`/bookings/${id}/demo-checkin`),
   cancel: (id: string) => post<Booking>(`/bookings/${id}/cancel`),
   finish: (id: string) => post<Booking>(`/bookings/${id}/finish`),
   staffBookings: (key: string, campusId?: string) =>
@@ -43,4 +45,4 @@ export const api = {
 export const img = (src: string, w = 384) =>
   !src ? '' : src.startsWith('/') || src.includes('cc.safiadelivery.com') ? src : `https://safiabakery.uz/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 
-export const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/,/g, ' ')} сум`;
+export const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/,/g, ' ')} ${t('сум')}`;

@@ -3,7 +3,11 @@ import { api } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { Booking, Campus } from '../types';
-import { Count, Icon, Spinner, mmss, useNow } from '../components/ui';
+import { Count, Icon, Segmented, Spinner, mmss, useNow } from '../components/ui';
+import { t } from '../i18n';
+import { PrefsMenu } from '../components/PrefsMenu';
+
+const FILTERS = () => [['all', t('Все')], ['uni', t('Университеты')], ['lyceum', t('Лицеи')]] as const;
 
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371, dLat = ((b.lat - a.lat) * Math.PI) / 180, dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -16,9 +20,9 @@ function openState(hours: string, now: Date) {
   const m = hours.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/);
   if (!m) return null;
   const from = +m[1] * 60 + +m[2], to = +m[3] * 60 + +m[4];
-  const t = now.getHours() * 60 + now.getMinutes();
-  const open = to > from ? t >= from && t < to : t >= from || t < to;
-  return { open, label: open ? `Открыто до ${m[3].padStart(2, '0')}:${m[4]}` : `Закрыто · откроется в ${m[1].padStart(2, '0')}:${m[2]}` };
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const open = to > from ? cur >= from && cur < to : cur >= from || cur < to;
+  return { open, label: open ? t('Открыто до {time}', { time: `${m[3].padStart(2, '0')}:${m[4]}` }) : t('Закрыто · откроется в {time}', { time: `${m[1].padStart(2, '0')}:${m[2]}` }) };
 }
 
 function CampusPhoto({ c }: { c: Campus }) {
@@ -43,8 +47,8 @@ export function ActiveBanner() {
     <button className={`active-banner ${checked ? 'ok' : ''}`} onClick={() => push({ name: 'booking', id: active.id })}>
       <div className="active-pulse" />
       <div className="grow">
-        <b>{checked ? 'Вы на месте' : 'Место ждёт вас'} · {active.seat.id}</b>
-        <span>{active.campus.name} · {checked ? 'сессия ещё' : 'придите за'} {mmss(left)}</span>
+        <b>{checked ? t('Вы на месте') : t('Место ждёт вас')} · {active.seat.id}</b>
+        <span>{active.campus.name} · {checked ? t('сессия ещё') : t('придите за')} {mmss(left)}</span>
       </div>
       <span className="code-pill">{active.code}</span>
     </button>
@@ -93,15 +97,16 @@ export default function Home() {
           <img src="/safia-logo.png" alt="SAFIA" />
           <div>
             <b>SAFIA Campus</b>
-            <span>Привет, {user?.fullName?.split(' ')[0] || user?.firstName || 'друг'}</span>
+            <span>{t('Привет, {name}', { name: user?.fullName?.split(' ')[0] || user?.firstName || t('друг') })}</span>
           </div>
         </div>
+        <PrefsMenu />
       </header>
 
       <section className="hero-card" style={{ backgroundImage: 'linear-gradient(90deg, rgba(26,22,16,.82), rgba(26,22,16,.45) 60%, rgba(26,22,16,.1)), url(/img/campus-space.jpg)' }}>
         <div>
-          <h1>Найди место<br />для учёбы</h1>
-          <p>{campuses ? <><Count value={totalFree} /> свободных мест в {campuses.length} кампусах</> : 'Загружаем кампусы…'}</p>
+          <h1>{t('Найди место')}<br />{t('для учёбы')}</h1>
+          <p>{campuses ? <><Count value={totalFree} /> {t('свободных мест в {n} кампусах', { n: campuses.length })}</> : t('Загружаем кампусы…')}</p>
         </div>
       </section>
 
@@ -111,27 +116,24 @@ export default function Home() {
         <button className="repeat-card" onClick={() => repeat(last)}>
           <div className="seat-big sm">{last.seat.id}</div>
           <div className="grow">
-            <b>Как в прошлый раз</b>
+            <b>{t('Как в прошлый раз')}</b>
             <span>{last.campus.name} · {last.items.map((i) => i.name).join(', ')}</span>
           </div>
-          <em>Повторить</em>
+          <em>{t('Повторить')}</em>
         </button>
       )}
 
       <div className="search">
         <Icon name="search" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Университет или район" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Университет или район')} />
       </div>
 
-      <div className="chips">
-        {([['all', 'Все'], ['uni', 'Университеты'], ['lyceum', 'Лицеи']] as const).map(([k, l]) => (
-          <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { haptic.tap(); setFilter(k); }}>{l}</button>
-        ))}
-      </div>
+      <Segmented options={FILTERS()} value={filter} onChange={(k) => { haptic.tap(); setFilter(k); }} />
 
       {!campuses && <Spinner />}
 
-      <div className="campus-list">
+      {/* key = фильтр: при смене карточки заново въезжают лесенкой */}
+      <div className="campus-list" key={filter}>
         {list.map((c) => {
           const ratio = c.free / c.total;
           const st = openState(c.hours, new Date(now));
@@ -142,17 +144,17 @@ export default function Home() {
               <div className="campus-body">
                 <div className="campus-title">
                   <b>{c.name}</b>
-                  <span className={`avail avail-${level}`}>{c.free === 0 ? 'Мест нет' : <><Count value={c.free} /> свободно</>}</span>
+                  <span className={`avail avail-${level}`}>{c.free === 0 ? t('Мест нет') : <><Count value={c.free} /> {t('свободно')}</>}</span>
                 </div>
                 <div className="campus-addr">
-                  {c.address}{pos && ` · ${distanceKm(pos, c).toFixed(1).replace('.', ',')} км`}
+                  {c.address}{pos && ` · ${distanceKm(pos, c).toFixed(1).replace('.', ',')} ${t('км')}`}
                 </div>
                 {st && <div className={`campus-hours ${st.open ? 'open' : 'closed'}`}>{st.label}</div>}
               </div>
             </button>
           );
         })}
-        {campuses && !list.length && <p className="muted center">Ничего не найдено</p>}
+        {campuses && !list.length && <p className="muted center">{t('Ничего не найдено')}</p>}
       </div>
     </div>
   );

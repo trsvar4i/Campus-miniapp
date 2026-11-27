@@ -4,6 +4,8 @@ import { useStore } from '../store';
 import { haptic, inTelegram, requestPhone, tgUser } from '../tg';
 import { BottomBar, Checkbox, Icon } from '../components/ui';
 import { LegalBody, TERMS_VERSION, type LegalDocId } from '../legal';
+import { t } from '../i18n';
+import { PrefsMenu } from '../components/PrefsMenu';
 
 const SLIDES = [
   { icon: 'cowork', title: 'Учись и работай\nв SAFIA Campus', text: 'Островки SAFIA прямо в университетах и лицеях Ташкента — с любимыми десертами и кофе.' },
@@ -17,7 +19,7 @@ const cleanName = (v: string) => v.replace(/[^\p{L}\s'‘’ʻʼ`-]/gu, '').repl
 const nameError = (v: string) => {
   const letters = v.replace(/[^\p{L}]/gu, '');
   if (!v.trim()) return '';
-  if (letters.length < 2) return 'Минимум 2 буквы';
+  if (letters.length < 2) return t('Минимум 2 буквы');
   return '';
 };
 
@@ -60,16 +62,17 @@ export default function Onboarding() {
         <div className="onboard-top">
           <img src="/safia-logo.png" className="logo-lg" alt="SAFIA" />
           <span className="brand-word">Campus</span>
+          <PrefsMenu />
         </div>
         <div className="onboard-slide" key={step}>
           <div className="onboard-emoji"><Icon name={s.icon} size={56} /></div>
-          <h1>{s.title}</h1>
-          <p>{s.text}</p>
+          <h1>{t(s.title)}</h1>
+          <p>{t(s.text)}</p>
         </div>
         <div className="dots">{SLIDES.map((_, i) => <i key={i} className={i === step ? 'on' : ''} />)}</div>
         <BottomBar>
           <button className="btn btn-primary" onClick={() => { haptic.tap(); setStep(step + 1); }}>
-            {step === SLIDES.length - 1 ? 'Зарегистрироваться' : 'Далее'}
+            {step === SLIDES.length - 1 ? t('Зарегистрироваться') : t('Далее')}
           </button>
         </BottomBar>
       </div>
@@ -88,17 +91,17 @@ export default function Onboarding() {
     } finally { setBusy(false); }
   };
 
-  const nErr = nameError(fullName) || (fullName.trim() ? '' : 'Введите имя');
-  const pErr = phone.length === 9 ? '' : 'Введите номер полностью: 9 цифр';
+  const nErr = nameError(fullName) || (fullName.trim() ? '' : t('Введите имя'));
+  const pErr = phone.length === 9 ? '' : t('Введите номер полностью: 9 цифр');
   const valid = !nErr && !pErr && agree;
 
   return (
     <div className="page has-bottom">
-      <h1 className="title">Регистрация</h1>
-      <p className="muted">Нужна один раз — чтобы бронировать места и получать уведомления в Telegram.</p>
+      <h1 className="title">{t('Регистрация')}</h1>
+      <p className="muted">{t('Нужна один раз — чтобы бронировать места и получать уведомления в Telegram.')}</p>
 
       <label className="field">
-        <span>Имя и фамилия</span>
+        <span>{t('Имя и фамилия')}</span>
         <input
           value={fullName}
           onChange={(e) => setFullName(cleanName(e.target.value))}
@@ -111,11 +114,11 @@ export default function Onboarding() {
           aria-invalid={nameTouched && !!nErr}
           className={nameTouched && nErr ? 'invalid' : ''}
         />
-        {nameTouched && nErr ? <small className="field-err">{nErr}</small> : <small className="field-hint">Только буквы, от 2 символов</small>}
+        {nameTouched && nErr ? <small className="field-err">{nErr}</small> : <small className="field-hint">{t('Только буквы, от 2 символов')}</small>}
       </label>
 
       <label className="field">
-        <span>Телефон</span>
+        <span>{t('Телефон')}</span>
         <div className="field-row">
           <div className={`phone-input ${phoneTouched && pErr ? 'invalid' : ''}`}>
             <span className="phone-code">+998</span>
@@ -135,49 +138,49 @@ export default function Onboarding() {
             <button className="btn btn-ghost btn-sm" type="button" onClick={async () => {
               const p = await requestPhone();
               if (p) { setPhone(phoneDigits(p)); setPhoneTouched(true); }
-            }}>Из Telegram</button>
+            }}>{t('Из Telegram')}</button>
           )}
         </div>
         {phoneTouched && pErr && <small className="field-err">{pErr}</small>}
       </label>
 
       <div className="field">
-        <span>Кто вы</span>
+        <span>{t('Кто вы')}</span>
         <div className="seg">
-          {[['student', 'Студент'], ['pupil', 'Ученик лицея'], ['staff', 'Преподаватель'], ['guest', 'Гость']].map(([k, l]) => (
+          {[['student', t('Студент')], ['pupil', t('Ученик лицея')], ['staff', t('Преподаватель')], ['guest', t('Гость')]].map(([k, l]) => (
             <button key={k} className={role === k ? 'on' : ''} onClick={() => { haptic.tap(); setRole(k); }}>{l}</button>
           ))}
         </div>
       </div>
 
       <div className="field">
-        <span>Где учитесь или работаете</span>
+        <span>{t('Где учитесь или работаете')}</span>
         <div className="chips wrap">
           {INSTITUTIONS.map((i) => (
-            <button key={i} className={`chip ${institution === i ? 'on' : ''}`} onClick={() => { haptic.tap(); setInstitution(i); }}>{i}</button>
+            <button key={i} className={`chip ${institution === i ? 'on' : ''}`} onClick={() => { haptic.tap(); setInstitution(i); }}>{i === 'Другое' ? t('Другое') : i}</button>
           ))}
         </div>
       </div>
 
       <Checkbox checked={agree} onChange={setAgree}>
-        Принимаю условия{' '}
-        <button type="button" className="link" onClick={(e) => { e.preventDefault(); setDoc('offer'); }}>публичной оферты</button>
-        {' '}и даю согласие на обработку персональных данных по{' '}
-        <button type="button" className="link" onClick={(e) => { e.preventDefault(); setDoc('privacy'); }}>политике конфиденциальности</button>
+        {t('Принимаю условия')}{' '}
+        <button type="button" className="link" onClick={(e) => { e.preventDefault(); setDoc('offer'); }}>{t('публичной оферты')}</button>
+        {' '}{t('и даю согласие на обработку персональных данных по')}{' '}
+        <button type="button" className="link" onClick={(e) => { e.preventDefault(); setDoc('privacy'); }}>{t('политике конфиденциальности')}</button>
       </Checkbox>
 
       {doc && (
         <div className="sheet-backdrop" onClick={() => setDoc(null)}>
           <div className="sheet legal-sheet" onClick={(e) => e.stopPropagation()}>
             <LegalBody id={doc} holdMinutes={config?.holdMinutes ?? 30} sessionHours={config?.sessionHours ?? 3} />
-            <button className="btn btn-primary" onClick={() => { setAgree(true); setDoc(null); }}>Принимаю</button>
+            <button className="btn btn-primary" onClick={() => { setAgree(true); setDoc(null); }}>{t('Принимаю')}</button>
           </div>
         </div>
       )}
 
       <BottomBar>
         <button className="btn btn-primary" disabled={busy || !valid} onClick={submit}>
-          {busy ? 'Сохраняем…' : 'Готово'}
+          {busy ? t('Сохраняем…') : t('Готово')}
         </button>
       </BottomBar>
     </div>

@@ -5,6 +5,8 @@ import type { Booking } from '../types';
 import { Icon, Spinner } from '../components/ui';
 import { STATUS_LABEL } from './BookingScreen';
 import { ActiveBanner } from './Home';
+import { LOCALE, t } from '../i18n';
+import { getLang } from '../prefs';
 
 export default function Bookings() {
   const { push, active } = useStore();
@@ -16,21 +18,21 @@ export default function Bookings() {
 
   return (
     <div className="page with-tabs">
-      <h1 className="title">Мои брони</h1>
+      <h1 className="title">{t('Мои брони')}</h1>
       <ActiveBanner />
       {list && (
         <div className="stats">
-          <div><b>{visits}</b><span>визитов</span></div>
-          <div><b>{(list || []).filter((b) => b.status === 'expired').length}</b><span>сгорело</span></div>
-          <div><b>{new Set(list.filter((b) => b.paidAt).map((b) => b.campus.id)).size}</b><span>кампусов</span></div>
+          <div><b>{visits}</b><span>{t('визитов')}</span></div>
+          <div><b>{(list || []).filter((b) => b.status === 'expired').length}</b><span>{t('сгорело')}</span></div>
+          <div><b>{new Set(list.filter((b) => b.paidAt).map((b) => b.campus.id)).size}</b><span>{t('кампусов')}</span></div>
         </div>
       )}
       {!list && <Spinner />}
       {list && !past.length && !active && (
         <div className="empty">
           <div><Icon name="chair" size={40} /></div>
-          <p>Здесь появятся ваши брони</p>
-          <button className="btn btn-primary btn-sm" onClick={() => push({ name: 'home' })}>Найти место</button>
+          <p>{t('Здесь появятся ваши брони')}</p>
+          <button className="btn btn-primary btn-sm" onClick={() => push({ name: 'home' })}>{t('Найти место')}</button>
         </div>
       )}
       <div className="history">
@@ -39,9 +41,9 @@ export default function Bookings() {
             <div className="seat-big sm">{b.seat.id}</div>
             <div className="grow">
               <b>{b.campus.name}</b>
-              <div className="muted small">{new Date(b.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {sum(b.total)}</div>
+              <div className="muted small">{new Date(b.createdAt).toLocaleString(LOCALE[getLang()], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} · {sum(b.total)}</div>
             </div>
-            <span className={`status-tag s-${b.status}`}>{STATUS_LABEL[b.status]}</span>
+            <span className={`status-tag s-${b.status}`}>{t(STATUS_LABEL[b.status])}</span>
           </button>
         ))}
       </div>

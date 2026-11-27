@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { Icon } from './ui';
+import { t } from '../i18n';
 
 // Свой диалог подтверждения вместо window.confirm / Telegram showPopup — выглядит одинаково везде
 type Req = {
@@ -14,7 +15,7 @@ const emit = () => listeners.forEach((l) => l());
 export function confirmDialog(o: { title: string; message?: string; ok?: string; cancel?: string; danger?: boolean; icon?: string }): Promise<boolean> {
   current?.resolve(false);
   return new Promise((resolve) => {
-    current = { ok: 'Да', cancel: 'Отмена', danger: false, ...o, resolve };
+    current = { ok: t('Да'), cancel: t('Отмена'), danger: false, ...o, resolve };
     emit();
   });
 }

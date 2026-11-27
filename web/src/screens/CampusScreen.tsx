@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { haptic, openMap } from '../tg';
 import type { Campus, Seat, Zone } from '../types';
 import { BottomBar, Count, FeatureIcon, Icon, Spinner } from '../components/ui';
+import { t } from '../i18n';
 
 export default function CampusScreen({ id, seatId }: { id: string; seatId?: string }) {
   const { config, active, setDraft, push, toast } = useStore();
@@ -51,7 +52,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
 
   const next = () => {
     if (!seat) return;
-    if (active) { toast('У вас уже есть активная бронь', 'warning'); return; }
+    if (active) { toast(t('У вас уже есть активная бронь'), 'warning'); return; }
     haptic.impact('medium');
     setDraft({ campusId: campus.id, seatId: seat.id, zone: zone.name, features: seat.features });
     push({ name: 'menu' });
@@ -67,16 +68,16 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
           <span><Icon name="clock" size={15} /> {campus.hours}</span>
         </div>
         <div className="hero-actions">
-          <div className="hero-stat"><b><Count value={campus.free} /></b><span>свободно</span></div>
-          <div className="hero-stat"><b>{campus.total}</b><span>всего мест</span></div>
-          <button className="btn btn-glass btn-sm" onClick={() => openMap(campus.lat, campus.lng)}>Маршрут</button>
+          <div className="hero-stat"><b><Count value={campus.free} /></b><span>{t('свободно')}</span></div>
+          <div className="hero-stat"><b>{campus.total}</b><span>{t('всего мест')}</span></div>
+          <button className="btn btn-glass btn-sm" onClick={() => openMap(campus.lat, campus.lng)}>{t('Маршрут')}</button>
         </div>
       </section>
 
       <div className="chips scroll">
         {campus.zones.map((z) => (
           <button key={z.key} className={`chip ${z.key === zoneKey ? 'on' : ''}`} onClick={() => { haptic.tap(); setZoneKey(z.key); setSeat(null); }}>
-            <Icon name={z.key} size={16} /> {z.name} <em>{freeIn(z)}</em>
+            <Icon name={z.key} size={16} /> {t(z.name)} <em>{freeIn(z)}</em>
           </button>
         ))}
       </div>
@@ -84,24 +85,24 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
       <section className="card">
         <div className="row between">
           <div>
-            <b>{zone.name}</b>
-            <div className="muted small">{zone.desc}</div>
+            <b>{t(zone.name)}</b>
+            <div className="muted small">{zone.desc && t(zone.desc)}</div>
           </div>
           <div className="legend">
-            <span><i className="seat-dot free" />свободно</span>
-            <span><i className="seat-dot busy" />занято</span>
+            <span><i className="seat-dot free" />{t('свободно')}</span>
+            <span><i className="seat-dot busy" />{t('занято')}</span>
           </div>
         </div>
 
         <div className="floor">
-          <div className="floor-label">SAFIA · касса</div>
+          <div className="floor-label">SAFIA · {t('касса')}</div>
           <div className="seat-grid" style={{ gridTemplateColumns: `repeat(${zone.cols}, 1fr)` }}>
             {zone.seats!.map((s) => (
               <button
                 key={denied?.id === s.id ? `${s.id}-${denied.n}` : s.id}
                 className={`seat ${s.busy ? (s.mine ? 'mine' : 'busy') : 'free'} ${seat?.id === s.id ? 'sel' : ''} ${denied?.id === s.id ? 'denied' : ''} z-${zone.key}`}
                 onClick={() => pick(s)}
-                aria-label={`Место ${s.id}${s.busy ? ', занято' : ''}`}
+                aria-label={`${t('Место {seat}', { seat: s.id })}${s.busy ? `, ${t('занято')}` : ''}`}
               >
                 {s.id}
                 {s.busy && !s.mine && <i className="seat-lock"><Icon name="lock" size={12} /></i>}
@@ -109,11 +110,11 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
               </button>
             ))}
           </div>
-          <div className="floor-label bottom">{zone.key === 'window' ? 'окна' : 'вход'}</div>
+          <div className="floor-label bottom">{zone.key === 'window' ? t('окна') : t('вход')}</div>
           {denied && (
             <div key={denied.n} className="seat-denied" role="status" aria-live="polite">
               <Icon name="lock" size={16} />
-              <span>Место <b>{denied.id}</b> уже занято — выберите свободное</span>
+              <span>{t('Место')} <b>{denied.id}</b> {t('уже занято — выберите свободное')}</span>
             </div>
           )}
         </div>
@@ -121,7 +122,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
 
       <section className="card rules-mini">
         <div><Icon name="timer" size={24} /></div>
-        <p>После оплаты залога у вас <b>{config?.holdMinutes ?? 30} минут</b>, чтобы прийти. Иначе место сгорит, а средства не вернутся.</p>
+        <p>{t('После оплаты залога у вас')} <b>{t('{n} минут', { n: config?.holdMinutes ?? 30 })}</b>{t(', чтобы прийти. Иначе место сгорит, а средства не вернутся.')}</p>
       </section>
 
       <BottomBar>
@@ -130,19 +131,19 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
             <div className="seat-sheet-head">
               <div className="seat-big">{seat.id}</div>
               <div>
-                <b>Место {seat.id}</b>
-                <div className="muted small">{zone.name}</div>
+                <b>{t('Место {seat}', { seat: seat.id })}</b>
+                <div className="muted small">{t(zone.name)}</div>
               </div>
             </div>
             <div className="features">
               {seat.features.map((f) => (
-                <span key={f} className="feature"><FeatureIcon name={f} /> {config?.features[f] ?? f}</span>
+                <span key={f} className="feature"><FeatureIcon name={f} /> {t(config?.features[f] ?? f)}</span>
               ))}
             </div>
-            <button className="btn btn-primary" onClick={next}>Выбрать залог из меню</button>
+            <button className="btn btn-primary" onClick={next}>{t('Выбрать залог из меню')}</button>
           </div>
         ) : (
-          <button className="btn btn-primary" disabled>Выберите место на схеме</button>
+          <button className="btn btn-primary" disabled>{t('Выберите место на схеме')}</button>
         )}
       </BottomBar>
     </div>

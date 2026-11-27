@@ -7,6 +7,8 @@ import { confirmDialog } from '../components/Dialog';
 const DecryptedText = lazy(() => import('../components/lib/decrypted-text').then((m) => ({ default: m.DecryptedText })));
 import type { Booking } from '../types';
 import { Clock, FeatureIcon, Icon, ProductImg, QR, Ring, Spinner, hhmm, useNow } from '../components/ui';
+import { LOCALE, t } from '../i18n';
+import { getLang } from '../prefs';
 
 export const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Ожидает оплаты',
@@ -20,19 +22,19 @@ export const STATUS_LABEL: Record<string, string> = {
 };
 
 // Этапы брони: оплата → приход → на месте → завершено
-const STEPS = ['Оплачено', 'Пришли', 'На месте', 'Готово'];
+const STEPS = ['Оплачено', 'Пришли', 'На месте', 'Готово'] as const;
 function Progress({ status }: { status: Booking['status'] }) {
   const reached = { pending_payment: -1, confirmed: 0, checked_in: 2, completed: 3, expired: 0, cancelled: 0, payment_expired: -1, payment_failed: -1 }[status];
   const broken = status === 'expired' || status === 'cancelled';
   if (reached < 0 && !broken) return null;
   return (
-    <div className="progress" role="list" aria-label="Этапы брони">
+    <div className="progress" role="list" aria-label={t('Этапы брони')}>
       {STEPS.map((s, i) => {
         const state = i <= reached ? 'on' : broken && i === reached + 1 ? 'fail' : '';
         return (
           <div key={s} className={`progress-step ${state}`} role="listitem">
             <i />
-            <span>{broken && i === reached + 1 ? (status === 'expired' ? 'Сгорела' : 'Отменена') : s}</span>
+            <span>{broken && i === reached + 1 ? (status === 'expired' ? t('Сгорела') : t('Отменена')) : t(s)}</span>
           </div>
         );
       })}
@@ -57,25 +59,32 @@ export default function BookingScreen({ id }: { id: string }) {
   const cancel = async () => {
     haptic.warning();
     const ok = await confirmDialog({
-      title: `Отменить бронь ${b.seat.id}?`,
-      message: b.status === 'confirmed' ? `Залог ${sum(b.total)} не вернётся, а место сразу станет свободным для других.` : undefined,
-      ok: 'Отменить бронь', cancel: 'Оставить', danger: true, icon: 'flame',
+      title: t('Отменить бронь {seat}?', { seat: b.seat.id }),
+      message: b.status === 'confirmed' ? t('Залог {sum} не вернётся, а место сразу станет свободным для других.', { sum: sum(b.total) }) : undefined,
+      ok: t('Отменить бронь'), cancel: t('Оставить'), danger: true, icon: 'flame',
     });
     if (!ok) return;
     const ok2 = await api.cancel(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
-    if (ok2) toast(`Бронь ${b.seat.id} отменена, место свободно`, 'info');
+    if (ok2) toast(t('Бронь {seat} отменена, место свободно', { seat: b.seat.id }), 'info');
     haptic.warning();
     refreshMe();
   };
 
+  // Только демо: имитируем чек-ин на кассе, чтобы не ждать
+  const skipWait = async () => {
+    haptic.impact('medium');
+    const ok2 = await api.demoCheckin(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
+    if (ok2) { haptic.success(); toast(t('Чек-ин выполнен — место {seat} ваше', { seat: b.seat.id }), 'success'); refreshMe(); }
+  };
+
   const finish = async () => {
     const ok = await confirmDialog({
-      title: 'Освободить место?', message: `Сессия на месте ${b.seat.id} завершится, место станет свободным.`,
-      ok: 'Освободить', cancel: 'Остаться', icon: 'chair',
+      title: t('Освободить место?'), message: t('Сессия на месте {seat} завершится, место станет свободным.', { seat: b.seat.id }),
+      ok: t('Освободить'), cancel: t('Остаться'), icon: 'chair',
     });
     if (!ok) return;
     const ok2 = await api.finish(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
-    if (ok2) toast('Спасибо, что были в SAFIA Campus!', 'success');
+    if (ok2) toast(t('Спасибо, что были в SAFIA Campus!'), 'success');
     haptic.success();
     refreshMe();
   };
@@ -90,36 +99,48 @@ export default function BookingScreen({ id }: { id: string }) {
 
   return (
     <div className="page">
-      <div className={`status-pill s-${b.status}`}>{STATUS_LABEL[b.status]}</div>
+      <div className={`status-pill s-${b.status}`}>{t(STATUS_LABEL[b.status])}</div>
       <Progress status={b.status} />
 
       {confirmed && (
         <section className="timer-card">
           <Ring progress={leftHold / hold} tone={urgent ? 'red' : 'gold'}>
-            <div className="ring-label">осталось</div>
+            <div className="ring-label">{t('осталось')}</div>
             <div className={`ring-time ${urgent ? 'urgent' : ''}`}><Clock ms={leftHold} /></div>
-            <div className="ring-label">до {hhmm(b.expiresAt!)}</div>
+            <div className="ring-label">{t('до {time}', { time: hhmm(b.expiresAt!) })}</div>
           </Ring>
-          <p className="center">Придите в <b>SAFIA · {b.campus.name}</b> и покажите QR на кассе — получите заказ и займёте место <b>{b.seat.id}</b>.</p>
+          <p className="center">{t('Придите в')} <b>SAFIA · {b.campus.name}</b> {t('и покажите QR на кассе — получите заказ и займёте место')} <b>{b.seat.id}</b>.</p>
         </section>
       )}
 
       {checked && (
         <section className="timer-card ok">
           <Ring progress={leftSession / sessionLen} tone="green">
-            <div className="ring-label">место ваше ещё</div>
+            <div className="ring-label">{t('место ваше ещё')}</div>
             <div className="ring-time long"><Clock ms={leftSession} /></div>
-            <div className="ring-label">до {hhmm(b.endsAt!)}</div>
+            <div className="ring-label">{t('до {time}', { time: hhmm(b.endsAt!) })}</div>
           </Ring>
-          <p className="center">Приятной учёбы. Ваш заказ готовится.</p>
+          <p className="center">{t('Приятной учёбы. Ваш заказ готовится.')}</p>
         </section>
       )}
 
       {b.status === 'expired' && (
         <section className="card burned">
           <div className="burned-icon"><Icon name="flame" size={40} /></div>
-          <h2>Бронь сгорела</h2>
-          <p className="muted">Вы не пришли в течение {config?.holdMinutes ?? 30} минут после бронирования. По правилам кампуса залог {sum(b.total)} не возвращается.</p>
+          <h2>{t('Бронь сгорела')}</h2>
+          <p className="muted">{t('Вы не пришли в течение {min} минут после бронирования. По правилам кампуса залог {sum} не возвращается.', { min: config?.holdMinutes ?? 30, sum: sum(b.total) })}</p>
+        </section>
+      )}
+
+      {confirmed && config && !config.paymentsLive && (
+        <section className="demo-skip">
+          <div className="demo-skip-text">
+            <span className="demo-badge">{t('Демо')}</span>
+            <p>{t('В настоящем приложении этой кнопки нет: приход отмечает кассир, сканируя ваш QR.')}</p>
+          </div>
+          <button className="btn btn-sm demo-skip-btn" onClick={skipWait}>
+            <Icon name="timer" size={16} /> {t('Пропустить ожидание')}
+          </button>
         </section>
       )}
 
@@ -128,25 +149,25 @@ export default function BookingScreen({ id }: { id: string }) {
           <div className="ticket-qr"><QR value={`SAFIA:${b.code}`} /></div>
           {/* код «расшифровывается» один раз при показе (decrypted-text из библиотеки) */}
           <div className="ticket-code"><Suspense fallback={b.code}><DecryptedText key={b.code} text={b.code} animateOn="view" sequential speed={45} characters="ABCDEFGHJKLMNPQRSTUVWXYZ0123456789" encryptedClassName="code-scramble" /></Suspense></div>
-          <div className="muted small center">Код брони для кассира</div>
+          <div className="muted small center">{t('Код брони для кассира')}</div>
         </section>
       )}
 
       <section className="card">
         <div className="row between">
           <div>
-            <b>{b.campus.name} · место {b.seat.id}</b>
-            <div className="muted small">{b.seat.zone} · {b.campus.address}</div>
+            <b>{b.campus.name} · {t('место {seat}', { seat: b.seat.id })}</b>
+            <div className="muted small">{t(b.seat.zone)} · {b.campus.address}</div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={() => openMap(b.campus.lat, b.campus.lng)}>Маршрут</button>
+          <button className="btn btn-ghost btn-sm" onClick={() => openMap(b.campus.lat, b.campus.lng)}>{t('Маршрут')}</button>
         </div>
         <div className="features compact">
-          {b.seat.features.map((f) => <span key={f} className="feature"><FeatureIcon name={f} /> {config?.features[f]}</span>)}
+          {b.seat.features.map((f) => <span key={f} className="feature"><FeatureIcon name={f} /> {t(config?.features[f] ?? f)}</span>)}
         </div>
       </section>
 
       <section className="card">
-        <b>Ваш заказ</b>
+        <b>{t('Ваш заказ')}</b>
         <div className="lines">
           {b.items.map((i) => (
             <div key={i.id} className="line">
@@ -155,16 +176,16 @@ export default function BookingScreen({ id }: { id: string }) {
             </div>
           ))}
         </div>
-        <div className="row between total"><span>Оплачено</span><b>{b.paidAt ? sum(b.total) : '—'}</b></div>
-        <div className="muted small">Бронь создана {new Date(b.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</div>
+        <div className="row between total"><span>{t('Оплачено')}</span><b>{b.paidAt ? sum(b.total) : '—'}</b></div>
+        <div className="muted small">{t('Бронь создана {date}', { date: new Date(b.createdAt).toLocaleString(LOCALE[getLang()], { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) })}</div>
       </section>
 
-      {confirmed && <button className="btn btn-danger-ghost" onClick={cancel}>Отменить бронь</button>}
-      {checked && <button className="btn btn-ghost" onClick={finish}>Освободить место</button>}
+      {confirmed && <button className="btn btn-danger-ghost" onClick={cancel}>{t('Отменить бронь')}</button>}
+      {checked && <button className="btn btn-ghost" onClick={finish}>{t('Освободить место')}</button>}
       {!confirmed && !checked && b.status !== 'pending_payment' && (
         <>
-          {!active && <button className="btn btn-primary" onClick={() => repeat(b)}>Повторить: {b.campus.name} · {b.seat.id}</button>}
-          <button className={`btn ${active ? 'btn-primary' : 'btn-ghost'}`} onClick={() => reset({ name: 'home' })}>Выбрать другое место</button>
+          {!active && <button className="btn btn-primary" onClick={() => repeat(b)}>{t('Повторить')}: {b.campus.name} · {b.seat.id}</button>}
+          <button className={`btn ${active ? 'btn-primary' : 'btn-ghost'}`} onClick={() => reset({ name: 'home' })}>{t('Выбрать другое место')}</button>
         </>
       )}
     </div>

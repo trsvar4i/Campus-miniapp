@@ -309,11 +309,24 @@ api.post('/staff/checkin', staff, (req, res) => {
   if (!r) throw new HttpError(404, 'Код не найден');
   if (r.status === 'expired') throw new HttpError(409, 'Бронь сгорела: гость не пришёл вовремя');
   if (r.status !== 'confirmed') throw new HttpError(409, `Чек-ин невозможен (статус: ${r.status})`);
+  res.json(checkIn(r));
+});
+
+function checkIn(r) {
   const t = now();
   db.prepare(`UPDATE bookings SET status='checked_in', checked_in_at=?, ends_at=? WHERE id=?`).run(t, t + cfg.sessionHours * 60 * MIN, r.id);
   const b = rowToBooking(getBooking(r.id));
   sendMessage(r.user_id, `🎉 Добро пожаловать! Место <b>${b.seat.id}</b> ваше до <b>${hhmm(b.endsAt)}</b>. Заказ уже готовится.`);
-  res.json(b);
+  return b;
+}
+
+// ТОЛЬКО ДЛЯ ДЕМО: «пропустить ожидание» — гость отмечает приход сам, как будто кассир отсканировал QR.
+// В боевом режиме (подключены реальные платежи) эндпоинт выключен; в настоящем приложении такой кнопки нет.
+api.post('/bookings/:id/demo-checkin', auth, (req, res) => {
+  if (paymentsLive()) throw new HttpError(403, 'Доступно только в демо-режиме');
+  const r = ownBooking(req);
+  if (r.status !== 'confirmed') throw new HttpError(409, 'Бронь уже не ожидает прихода');
+  res.json(checkIn(r));
 });
 
 app.use('/api', api);

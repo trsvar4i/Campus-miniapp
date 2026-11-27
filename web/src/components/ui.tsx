@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import NumberFlow, { NumberFlowGroup } from '@number-flow/react';
 import { img } from '../api';
+import { t } from '../i18n';
 
 // Линейные иконки 24×24, stroke — вместо эмодзи (одинаково выглядят на всех платформах)
 const ICONS: Record<string, string> = {
@@ -28,6 +29,10 @@ const ICONS: Record<string, string> = {
   door: 'M5 21V4h10v17M15 6h4v15M11 12h.01M3 21h18',
   lock: 'M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
   heart: 'M12 20s-7.5-4.6-9.2-9.3C1.6 7.4 3.8 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.4 0 5.6 3.4 4.4 6.7C19.5 15.4 12 20 12 20Z',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z',
+  sun: 'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',
+  moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z',
+  auto: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 3v18M12 7l5 5M12 12l6.5 6M12 3.5l8 8',
   one: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10.5 9l2-1.5V16',
 };
 
@@ -49,6 +54,34 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
       <span className="check-box" aria-hidden="true"><Icon name="check" size={14} /></span>
       <span className="check-text">{children}</span>
     </label>
+  );
+}
+
+/** Переключатель с «плывущей» подложкой: подложка переезжает и меняет ширину под выбранный пункт */
+export function Segmented<K extends string>({ options, value, onChange, className = '' }: {
+  options: readonly (readonly [K, ReactNode])[]; value: K; onChange: (k: K) => void; className?: string;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = wrap.current?.querySelector<HTMLElement>(`[data-k="${value}"]`);
+      if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    document.fonts?.ready.then(measure); // ширина меняется, когда догрузится шрифт или сменится язык
+    return () => window.removeEventListener('resize', measure);
+  }, [value, options]);
+  return (
+    <div ref={wrap} className={`segmented ${className}`} role="tablist">
+      {pill && <span className="segmented-pill" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} aria-hidden="true" />}
+      {options.map(([k, label]) => (
+        <button key={k} data-k={k} role="tab" aria-selected={value === k} className={value === k ? 'on' : ''} onClick={() => value !== k && onChange(k)}>
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -76,7 +109,7 @@ export const mmss = (ms: number) => {
 const SUM_FMT = { useGrouping: true, maximumFractionDigits: 0 } as const;
 /** Сумма в сумах: «23 000 сум» */
 export const Money = ({ value }: { value: number }) => (
-  <NumberFlow value={value} locales="ru-RU" format={SUM_FMT} suffix=" сум" className="nf" />
+  <NumberFlow value={value} locales="ru-RU" format={SUM_FMT} suffix={` ${t('сум')}`} className="nf" />
 );
 /** Просто число, например свободные места */
 export const Count = ({ value }: { value: number }) => <NumberFlow value={value} locales="ru-RU" className="nf" />;

@@ -1,5 +1,7 @@
 import '@cloudlet/toast/styles.css';
 import { CloudletProvider, Toaster, createCloudlet, type NotificationKind } from '@cloudlet/toast';
+import { t } from './i18n';
+import { usePrefs } from './prefs';
 
 // Уведомления в стиле Dynamic Island (компонент app-interface/cloudlet-toaster из библиотеки).
 // Один контроллер на сессию браузера: создаётся при загрузке модуля, живёт всё время работы приложения.
@@ -11,29 +13,30 @@ export function notify(title: string, kind: ToastKind = 'info', description?: st
   cloudlet.show({ title, kind, duration: kind === 'error' ? 5000 : 3200, ...(description ? { description: { kind: 'text', text: description } } : {}) });
 }
 
-const LABELS = {
-  region: 'Уведомления',
-  island: 'Уведомления',
-  carousel: 'лента',
-  slide: 'уведомление',
-  close: 'Закрыть',
-  retry: 'Повторить',
-  cancel: 'Отмена',
-  cancellationRequested: 'Отменяем…',
-  acknowledgeOverflow: 'Понятно',
-  clearAll: 'Очистить',
-  clearAllConfirm: (n: number) => `Удалить все (${n})`,
-  collapse: 'Esc — свернуть',
-  stackSummary: (title: string, count: number) => (count > 1 ? `${title}, ещё ${count - 1}` : title),
-  page: (i: number, total: number) => `${i} из ${total}`,
-  overflowCount: (n: number) => `ещё ${n}`,
-  draft: 'есть черновик',
-};
+const labels = () => ({
+  region: t('Уведомления'),
+  island: t('Уведомления'),
+  carousel: t('лента'),
+  slide: t('уведомление'),
+  close: t('Закрыть'),
+  retry: t('Повторить'),
+  cancel: t('Отмена'),
+  cancellationRequested: t('Отменяем…'),
+  acknowledgeOverflow: t('Понятно'),
+  clearAll: t('Очистить'),
+  clearAllConfirm: (n: number) => t('Удалить все ({n})', { n }),
+  collapse: t('Esc — свернуть'),
+  stackSummary: (title: string, count: number) => (count > 1 ? t('{title}, ещё {n}', { title, n: count - 1 }) : title),
+  page: (i: number, total: number) => t('{i} из {total}', { i, total }),
+  overflowCount: (n: number) => t('ещё {n}', { n }),
+  draft: t('есть черновик'),
+});
 
 export function ToastHost() {
+  const { resolved, lang } = usePrefs();
   return (
     <CloudletProvider controller={cloudlet}>
-      <Toaster position="top-center" theme="light" labels={LABELS} />
+      <Toaster key={lang} position="top-center" theme={resolved} labels={labels()} />
     </CloudletProvider>
   );
 }
