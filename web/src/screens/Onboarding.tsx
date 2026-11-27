@@ -2,13 +2,39 @@ import { useState } from 'react';
 import { api } from '../api';
 import { useStore } from '../store';
 import { haptic, inTelegram, requestPhone, tgUser } from '../tg';
-import { BottomBar } from '../components/ui';
+import { BottomBar, Icon } from '../components/ui';
 
 const SLIDES = [
-  { emoji: '📚', title: 'Учись и работай\nв SAFIA Campus', text: 'Островки SAFIA прямо в университетах и лицеях Ташкента — с любимыми десертами и кофе.' },
-  { emoji: '🔌', title: 'Всё нужное\nу каждого места', text: 'Розетки 220V, USB-C, USB-A, лампы, а в капсулах — монитор с HDMI.' },
-  { emoji: '⏱', title: 'Бронь за 30 секунд,\nприйти — за 30 минут', text: 'Залог за место — ваш заказ из меню SAFIA. После оплаты место ждёт вас 30 минут, затем сгорает без возврата.' },
+  { icon: 'cowork', title: 'Учись и работай\nв SAFIA Campus', text: 'Островки SAFIA прямо в университетах и лицеях Ташкента — с любимыми десертами и кофе.' },
+  { icon: 'power', title: 'Всё нужное\nу каждого места', text: 'Розетки 220V, USB-C, USB-A, лампы, а в капсулах — монитор с HDMI.' },
+  { icon: 'timer', title: 'Бронь за 30 секунд,\nприйти — за 30 минут', text: 'Залог за место — ваш заказ из меню SAFIA. После оплаты место ждёт вас 30 минут, затем сгорает без возврата.' },
 ];
+
+// Имя: буквы (кириллица/латиница, включая узбекские o‘ g‘), пробел, дефис, апостроф
+const NAME_MAX = 40;
+const cleanName = (v: string) => v.replace(/[^\p{L}\s'‘’ʻʼ`-]/gu, '').replace(/\s{2,}/g, ' ').replace(/^\s+/, '').slice(0, NAME_MAX);
+const nameError = (v: string) => {
+  const letters = v.replace(/[^\p{L}]/gu, '');
+  if (!v.trim()) return '';
+  if (letters.length < 2) return 'Минимум 2 буквы';
+  return '';
+};
+
+// Телефон: +998 (XX) XXX-XX-XX — храним только 9 цифр после кода страны
+const phoneDigits = (v: string) => {
+  let d = v.replace(/\D/g, '');
+  if (d.length > 9 && d.startsWith('998')) d = d.slice(3);
+  return d.slice(0, 9);
+};
+const formatPhone = (d: string) => {
+  if (!d) return '';
+  // разделители добавляем только перед следующей цифрой — тогда Backspace не «застревает»
+  let out = '(' + d.slice(0, 2);
+  if (d.length > 2) out += ') ' + d.slice(2, 5);
+  if (d.length > 5) out += '-' + d.slice(5, 7);
+  if (d.length > 7) out += '-' + d.slice(7, 9);
+  return out;
+};
 
 const INSTITUTIONS = ['Westminster', 'Inha', 'Interhouse', 'Webster', 'TEAM', 'Akfa', 'Millat Umidi', 'Amity', 'MDIS', 'CAU', 'British School', 'Другое'];
 
@@ -16,8 +42,10 @@ export default function Onboarding() {
   const { setUser, toast } = useStore();
   const [step, setStep] = useState(0);
   const u = tgUser();
-  const [fullName, setFullName] = useState(u ? [u.first_name, (u as { last_name?: string }).last_name].filter(Boolean).join(' ') : '');
-  const [phone, setPhone] = useState('+998 ');
+  const [fullName, setFullName] = useState(u ? cleanName([u.first_name, (u as { last_name?: string }).last_name].filter(Boolean).join(' ')) : '');
+  const [nameTouched, setNameTouched] = useState(false);
+  const [phone, setPhone] = useState(''); // 9 цифр без +998
+  const [phoneTouched, setPhoneTouched] = useState(false);
   const [institution, setInstitution] = useState('');
   const [role, setRole] = useState('student');
   const [busy, setBusy] = useState(false);
@@ -31,7 +59,7 @@ export default function Onboarding() {
           <span className="brand-word">Campus</span>
         </div>
         <div className="onboard-slide" key={step}>
-          <div className="onboard-emoji">{s.emoji}</div>
+          <div className="onboard-emoji"><Icon name={s.icon} size={56} /></div>
           <h1>{s.title}</h1>
           <p>{s.text}</p>
         </div>
@@ -48,7 +76,7 @@ export default function Onboarding() {
   const submit = async () => {
     setBusy(true);
     try {
-      const { user } = await api.register({ fullName, phone, institution, role });
+      const { user } = await api.register({ fullName: fullName.trim(), phone: `+998${phone}`, institution, role });
       haptic.success();
       setUser(user);
     } catch (e) {
@@ -57,6 +85,10 @@ export default function Onboarding() {
     } finally { setBusy(false); }
   };
 
+  const nErr = nameError(fullName) || (fullName.trim() ? '' : 'Введите имя');
+  const pErr = phone.length === 9 ? '' : 'Введите номер полностью: 9 цифр';
+  const valid = !nErr && !pErr;
+
   return (
     <div className="page">
       <h1 className="title">Регистрация</h1>
@@ -64,20 +96,46 @@ export default function Onboarding() {
 
       <label className="field">
         <span>Имя и фамилия</span>
-        <input value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Азиз Каримов" autoComplete="name" />
+        <input
+          value={fullName}
+          onChange={(e) => setFullName(cleanName(e.target.value))}
+          onBlur={() => { setNameTouched(true); setFullName((v) => v.trim()); }}
+          maxLength={NAME_MAX}
+          placeholder="Азиз Каримов"
+          autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="next"
+          aria-invalid={nameTouched && !!nErr}
+          className={nameTouched && nErr ? 'invalid' : ''}
+        />
+        {nameTouched && nErr ? <small className="field-err">{nErr}</small> : <small className="field-hint">Только буквы, от 2 символов</small>}
       </label>
 
       <label className="field">
         <span>Телефон</span>
         <div className="field-row">
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+998 90 123 45 67" autoComplete="tel" />
+          <div className={`phone-input ${phoneTouched && pErr ? 'invalid' : ''}`}>
+            <span className="phone-code">+998</span>
+            <input
+              value={formatPhone(phone)}
+              onChange={(e) => setPhone(phoneDigits(e.target.value))}
+              onBlur={() => setPhoneTouched(true)}
+              maxLength={14}
+              inputMode="numeric"
+              type="tel"
+              placeholder="(90) 123-45-67"
+              autoComplete="tel-national"
+              aria-invalid={phoneTouched && !!pErr}
+            />
+          </div>
           {inTelegram && (
             <button className="btn btn-ghost btn-sm" type="button" onClick={async () => {
               const p = await requestPhone();
-              if (p) setPhone(p.startsWith('+') ? p : `+${p}`);
+              if (p) { setPhone(phoneDigits(p)); setPhoneTouched(true); }
             }}>Из Telegram</button>
           )}
         </div>
+        {phoneTouched && pErr && <small className="field-err">{pErr}</small>}
       </label>
 
       <div className="field">
@@ -99,7 +157,7 @@ export default function Onboarding() {
       </div>
 
       <BottomBar>
-        <button className="btn btn-primary" disabled={busy || fullName.trim().length < 2 || phone.replace(/\D/g, '').length < 9} onClick={submit}>
+        <button className="btn btn-primary" disabled={busy || !valid} onClick={submit}>
           {busy ? 'Сохраняем…' : 'Готово'}
         </button>
       </BottomBar>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, sum } from '../api';
 import { useStore } from '../store';
 import type { Booking } from '../types';
-import { Spinner } from '../components/ui';
+import { Icon, Spinner } from '../components/ui';
 import { STATUS_LABEL } from './BookingScreen';
 import { ActiveBanner } from './Home';
 
@@ -28,7 +28,7 @@ export default function Bookings() {
       {!list && <Spinner />}
       {list && !past.length && !active && (
         <div className="empty">
-          <div>🪑</div>
+          <div><Icon name="chair" size={40} /></div>
           <p>Здесь появятся ваши брони</p>
           <button className="btn btn-primary btn-sm" onClick={() => push({ name: 'home' })}>Найти место</button>
         </div>

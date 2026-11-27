@@ -3,7 +3,7 @@ import { api } from '../api';
 import { useStore } from '../store';
 import { haptic, openMap } from '../tg';
 import type { Campus, Seat, Zone } from '../types';
-import { BottomBar, FEATURE_ICONS, Monogram, Spinner } from '../components/ui';
+import { BottomBar, FeatureIcon, Icon, Monogram, Spinner } from '../components/ui';
 
 export default function CampusScreen({ id }: { id: string }) {
   const { config, active, setDraft, push, toast } = useStore();
@@ -48,8 +48,8 @@ export default function CampusScreen({ id }: { id: string }) {
         <h1>{campus.name}</h1>
         <p>{campus.fullName}</p>
         <div className="hero-meta">
-          <span>📍 {campus.address}</span>
-          <span>🕗 {campus.hours}</span>
+          <span><Icon name="pin" size={15} /> {campus.address}</span>
+          <span><Icon name="clock" size={15} /> {campus.hours}</span>
         </div>
         <div className="hero-actions">
           <div className="hero-stat"><b>{campus.free}</b><span>свободно</span></div>
@@ -61,7 +61,7 @@ export default function CampusScreen({ id }: { id: string }) {
       <div className="chips scroll">
         {campus.zones.map((z) => (
           <button key={z.key} className={`chip ${z.key === zoneKey ? 'on' : ''}`} onClick={() => { haptic.tap(); setZoneKey(z.key); setSeat(null); }}>
-            {z.icon} {z.name} <em>{freeIn(z)}</em>
+            <Icon name={z.key} size={16} /> {z.name} <em>{freeIn(z)}</em>
           </button>
         ))}
       </div>
@@ -79,7 +79,7 @@ export default function CampusScreen({ id }: { id: string }) {
         </div>
 
         <div className="floor">
-          <div className="floor-label">☕️ SAFIA · касса</div>
+          <div className="floor-label">SAFIA · касса</div>
           <div className="seat-grid" style={{ gridTemplateColumns: `repeat(${zone.cols}, 1fr)` }}>
             {zone.seats!.map((s) => (
               <button
@@ -89,16 +89,16 @@ export default function CampusScreen({ id }: { id: string }) {
                 aria-label={`Место ${s.id}${s.busy ? ', занято' : ''}`}
               >
                 {s.id}
-                {s.features.includes('hdmi') && <i className="seat-badge">🖥</i>}
+                {s.features.includes('hdmi') && <i className="seat-badge"><Icon name="hdmi" size={11} /></i>}
               </button>
             ))}
           </div>
-          <div className="floor-label bottom">{zone.key === 'window' ? '🪟 окна' : 'вход'}</div>
+          <div className="floor-label bottom">{zone.key === 'window' ? 'окна' : 'вход'}</div>
         </div>
       </section>
 
       <section className="card rules-mini">
-        <div>⏱</div>
+        <div><Icon name="timer" size={24} /></div>
         <p>После оплаты залога у вас <b>{config?.holdMinutes ?? 30} минут</b>, чтобы прийти. Иначе место сгорит, а средства не вернутся.</p>
       </section>
 
@@ -114,7 +114,7 @@ export default function CampusScreen({ id }: { id: string }) {
             </div>
             <div className="features">
               {seat.features.map((f) => (
-                <span key={f} className="feature">{FEATURE_ICONS[f]} {config?.features[f] ?? f}</span>
+                <span key={f} className="feature"><FeatureIcon name={f} /> {config?.features[f] ?? f}</span>
               ))}
             </div>
             <button className="btn btn-primary" onClick={next}>Выбрать залог из меню</button>

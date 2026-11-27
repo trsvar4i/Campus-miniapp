@@ -28,7 +28,7 @@ export default function Staff() {
     try {
       const b = await api.staffCheckin(key, c);
       haptic.success();
-      toast(`✅ ${b.seat.id}: чек-ин выполнен`);
+      toast(`${b.seat.id}: чек-ин выполнен`);
       setCode('');
       load();
     } catch (e) { haptic.error(); toast((e as Error).message); }
@@ -50,7 +50,7 @@ export default function Staff() {
       <h1 className="title">Касса · чек-ин</h1>
       <section className="card">
         {inTelegram && (
-          <button className="btn btn-primary" onClick={async () => { const d = await scanQr('Наведите на QR гостя'); if (d) checkin(d); }}>📷 Сканировать QR гостя</button>
+          <button className="btn btn-primary" onClick={async () => { const d = await scanQr('Наведите на QR гостя'); if (d) checkin(d); }}>Сканировать QR гостя</button>
         )}
         <div className="field-row" style={{ marginTop: 12 }}>
           <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="Код брони, напр. K7QX2M" maxLength={12} />

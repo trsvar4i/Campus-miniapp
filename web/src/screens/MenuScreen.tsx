@@ -3,7 +3,7 @@ import { img, sum } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { MenuItem } from '../types';
-import { BottomBar, ProductImg, Spinner, Stepper } from '../components/ui';
+import { BottomBar, Icon, ProductImg, Spinner, Stepper } from '../components/ui';
 
 // Категории, которые логичнее показывать первыми для залога «посидеть с ноутбуком»
 const PRIORITY = ['Кофе', 'Grab&Go', 'Мини кухня', 'Сытная выпечка', 'Слоенная выпечка', 'Сладкая выпечка', 'Пирожные', 'Пирожное', 'Чизкейки', 'Печенье'];
@@ -43,7 +43,7 @@ export default function MenuScreen() {
         <h1 className="title">Залог за место {draft?.seatId}</h1>
         <p className="muted small">Выберите блюдо или напиток — заказ будет ждать вас на кассе при чек-ине.</p>
         <div className="search">
-          <span>🔍</span>
+          <Icon name="search" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск по меню SAFIA" />
         </div>
         {!q && (

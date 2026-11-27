@@ -3,12 +3,34 @@ import { api } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { Campus } from '../types';
-import { Monogram, Spinner, mmss, useNow } from '../components/ui';
+import { Icon, Spinner, mmss, useNow } from '../components/ui';
 
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const R = 6371, dLat = ((b.lat - a.lat) * Math.PI) / 180, dLng = ((b.lng - a.lng) * Math.PI) / 180;
   const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+/** Часы работы вида «08:00 – 23:00» → открыт ли сейчас и до/с какого времени */
+function openState(hours: string, now: Date) {
+  const m = hours.match(/(\d{1,2}):(\d{2})\D+(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  const from = +m[1] * 60 + +m[2], to = +m[3] * 60 + +m[4];
+  const t = now.getHours() * 60 + now.getMinutes();
+  const open = to > from ? t >= from && t < to : t >= from || t < to;
+  return { open, label: open ? `Открыто до ${m[3].padStart(2, '0')}:${m[4]}` : `Закрыто · откроется в ${m[1].padStart(2, '0')}:${m[2]}` };
+}
+
+function CampusPhoto({ c }: { c: Campus }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <div className="campus-photo placeholder" style={{ color: c.color[0] }} aria-hidden="true">
+        <Icon name="cup" size={28} />
+      </div>
+    );
+  }
+  return <img className="campus-photo" src={`/campuses/${c.id}.jpg`} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
 
 export function ActiveBanner() {
@@ -31,6 +53,7 @@ export function ActiveBanner() {
 
 export default function Home() {
   const { user, push } = useStore();
+  const now = useNow(60_000);
   const [campuses, setCampuses] = useState<Campus[] | null>(null);
   const [filter, setFilter] = useState<'all' | 'uni' | 'lyceum'>('all');
   const [q, setQ] = useState('');
@@ -65,7 +88,7 @@ export default function Home() {
           <img src="/safia-logo.png" alt="SAFIA" />
           <div>
             <b>SAFIA Campus</b>
-            <span>Привет, {user?.fullName?.split(' ')[0] || user?.firstName || 'друг'} 👋</span>
+            <span>Привет, {user?.fullName?.split(' ')[0] || user?.firstName || 'друг'}</span>
           </div>
         </div>
       </header>
@@ -75,13 +98,12 @@ export default function Home() {
           <h1>Найди место<br />для учёбы</h1>
           <p>{campuses ? `${totalFree} свободных мест в ${campuses.length} кампусах` : 'Загружаем кампусы…'}</p>
         </div>
-        <div className="hero-art">☕️</div>
       </section>
 
       <ActiveBanner />
 
       <div className="search">
-        <span>🔍</span>
+        <Icon name="search" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Университет или район" />
       </div>
 
@@ -96,18 +118,20 @@ export default function Home() {
       <div className="campus-list">
         {list.map((c) => {
           const ratio = c.free / c.total;
+          const st = openState(c.hours, new Date(now));
+          const level = c.free === 0 ? 'none' : ratio < 0.15 ? 'low' : ratio < 0.4 ? 'mid' : 'ok';
           return (
             <button key={c.id} className="campus-card" onClick={() => { haptic.impact(); push({ name: 'campus', id: c.id }); }}>
-              <Monogram name={c.name} color={c.color} />
-              <div className="campus-info">
-                <div className="campus-kind">{c.kind}{pos && ` · ${distanceKm(pos, c).toFixed(1)} км`}</div>
-                <b>{c.name}</b>
-                <span className="muted small">{c.address}</span>
-                <div className="zone-icons">{c.zones.map((z) => <span key={z.key} title={z.name}>{z.icon}</span>)}</div>
-              </div>
-              <div className={`free-badge ${ratio < 0.15 ? 'low' : ratio < 0.4 ? 'mid' : ''}`}>
-                <b>{c.free}</b>
-                <span>из {c.total}</span>
+              <CampusPhoto c={c} />
+              <div className="campus-body">
+                <div className="campus-title">
+                  <b>{c.name}</b>
+                  <span className={`avail avail-${level}`}>{c.free === 0 ? 'Мест нет' : `${c.free} свободно`}</span>
+                </div>
+                <div className="campus-addr">
+                  {c.address}{pos && ` · ${distanceKm(pos, c).toFixed(1).replace('.', ',')} км`}
+                </div>
+                {st && <div className={`campus-hours ${st.open ? 'open' : 'closed'}`}>{st.label}</div>}
               </div>
             </button>
           );

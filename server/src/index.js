@@ -201,10 +201,11 @@ api.get('/me', auth, (req, res) => {
 
 api.post('/register', auth, (req, res) => {
   const { fullName, phone, institution, role } = req.body || {};
-  const name = String(fullName || '').trim();
+  const name = String(fullName || '').trim().replace(/\s+/g, ' ');
   const tel = String(phone || '').replace(/[^\d+]/g, '');
-  if (name.length < 2) throw new HttpError(400, 'Укажите имя и фамилию');
-  if (!/^\+?\d{9,15}$/.test(tel)) throw new HttpError(400, 'Укажите корректный номер телефона');
+  if (name.length > 40 || !/^[\p{L}\s'‘’ʻʼ`-]+$/u.test(name) || name.replace(/[^\p{L}]/gu, '').length < 2)
+    throw new HttpError(400, 'Имя: только буквы, минимум 2');
+  if (!/^\+998\d{9}$/.test(tel)) throw new HttpError(400, 'Номер в формате +998 (XX) XXX-XX-XX');
   db.prepare('UPDATE users SET full_name=?, phone=?, institution=?, role=? WHERE tg_id=?')
     .run(name.slice(0, 80), tel, String(institution || '').slice(0, 60), String(role || 'student').slice(0, 20), req.user.tg_id);
   res.json({ user: publicUser(db.prepare('SELECT * FROM users WHERE tg_id=?').get(req.user.tg_id)) });

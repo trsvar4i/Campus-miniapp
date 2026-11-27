@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, sum } from '../api';
 import { useStore } from '../store';
 import { haptic, openInvoice } from '../tg';
-import { BottomBar, FEATURE_ICONS, ProductImg, Stepper } from '../components/ui';
+import { BottomBar, FeatureIcon, ProductImg, Stepper } from '../components/ui';
 
 export default function Checkout() {
   const { draft, cart, setQty, itemById, config, clearCart, setDraft, reset, push, back, refreshMe, toast } = useStore();
@@ -54,7 +54,7 @@ export default function Checkout() {
         <div className="grow">
           <b>{draft.zone}</b>
           <div className="features compact">
-            {draft.features.map((f) => <span key={f} className="feature">{FEATURE_ICONS[f]} {config?.features[f]}</span>)}
+            {draft.features.map((f) => <span key={f} className="feature"><FeatureIcon name={f} /> {config?.features[f]}</span>)}
           </div>
         </div>
       </section>

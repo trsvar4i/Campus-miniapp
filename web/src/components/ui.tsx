@@ -2,9 +2,44 @@ import { useEffect, useState, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { img } from '../api';
 
-export const FEATURE_ICONS: Record<string, string> = {
-  power: '🔌', usbc: '⚡️', usba: '🔋', hdmi: '🖥', lamp: '💡', ethernet: '🌐',
+// Линейные иконки 24×24, stroke — вместо эмодзи (одинаково выглядят на всех платформах)
+const ICONS: Record<string, string> = {
+  power: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4',
+  usbc: 'M13 3 5 14h6l-1 7 8-11h-6z',
+  usba: 'M12 3v14M9 6l3-3 3 3M7 11v2l5 3 5-3v-3M12 21a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z',
+  hdmi: 'M3 5h18v11H3zM8 20h8M12 16v4',
+  lamp: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z',
+  ethernet: 'M5 9h14v8H5zM8 9V6h8v3M8 13v4M12 13v4M16 13v4',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM20 20l-4-4',
+  pin: 'M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2',
+  timer: 'M10 2h4M12 14V9M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z',
+  flame: 'M12 22c4 0 7-2.7 7-6.8 0-3.6-2.5-6.2-4.4-8.6-.4 2-1.4 3.2-2.6 3.8.2-3-1.2-5.9-4-8.4.3 3.7-3 6.2-3 10.6C5 19.3 8 22 12 22Z',
+  chair: 'M7 3h10v9H7zM5 12h14M7 12v9M17 12v9',
+  camera: 'M4 8h3l2-3h6l2 3h3v12H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z',
+  check: 'M5 12.5 10 17l9-10',
+  cup: 'M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 3v2M12 3v2',
+  quiet: 'M11 5 6 9H3v6h3l5 4zM16 9l5 6M21 9l-5 6',
+  cowork: 'M4 6h16v10H4zM2 19h20',
+  window: 'M4 3h16v18H4zM12 3v18M4 12h16',
+  group: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2 20a7 7 0 0 1 14 0M16 4a3.5 3.5 0 0 1 0 7M18 13.5a7 7 0 0 1 4 6.5',
+  pods: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
+  door: 'M5 21V4h10v17M15 6h4v15M11 12h.01M3 21h18',
+  one: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM10.5 9l2-1.5V16',
 };
+
+export function Icon({ name, size = 18, className }: { name: string; size?: number; className?: string }) {
+  const d = ICONS[name];
+  if (!d) return null;
+  return (
+    <svg className={`icon ${className ?? ''}`} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** Иконка удобства места (power, usbc…) */
+export const FeatureIcon = ({ name }: { name: string }) => <Icon name={name} size={15} />;
 
 export function useNow(intervalMs = 1000) {
   const [now, setNow] = useState(Date.now());

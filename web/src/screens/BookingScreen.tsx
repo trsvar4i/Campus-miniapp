@@ -3,7 +3,7 @@ import { api, sum } from '../api';
 import { useStore } from '../store';
 import { confirmPopup, haptic, openMap } from '../tg';
 import type { Booking } from '../types';
-import { FEATURE_ICONS, ProductImg, QR, Ring, Spinner, hhmm, mmss, useNow } from '../components/ui';
+import { FeatureIcon, Icon, ProductImg, QR, Ring, Spinner, hhmm, mmss, useNow } from '../components/ui';
 
 export const STATUS_LABEL: Record<string, string> = {
   pending_payment: 'Ожидает оплаты',
@@ -77,13 +77,13 @@ export default function BookingScreen({ id }: { id: string }) {
             <div className="ring-time long">{mmss(leftSession)}</div>
             <div className="ring-label">до {hhmm(b.endsAt!)}</div>
           </Ring>
-          <p className="center">Приятной учёбы! 📚 Ваш заказ готовится.</p>
+          <p className="center">Приятной учёбы. Ваш заказ готовится.</p>
         </section>
       )}
 
       {b.status === 'expired' && (
         <section className="card burned">
-          <div className="burned-icon">🔥</div>
+          <div className="burned-icon"><Icon name="flame" size={40} /></div>
           <h2>Бронь сгорела</h2>
           <p className="muted">Вы не пришли в течение {config?.holdMinutes ?? 30} минут после бронирования. По правилам кампуса залог {sum(b.total)} не возвращается.</p>
         </section>
@@ -106,7 +106,7 @@ export default function BookingScreen({ id }: { id: string }) {
           <button className="btn btn-ghost btn-sm" onClick={() => openMap(b.campus.lat, b.campus.lng)}>Маршрут</button>
         </div>
         <div className="features compact">
-          {b.seat.features.map((f) => <span key={f} className="feature">{FEATURE_ICONS[f]} {config?.features[f]}</span>)}
+          {b.seat.features.map((f) => <span key={f} className="feature"><FeatureIcon name={f} /> {config?.features[f]}</span>)}
         </div>
       </section>
 
