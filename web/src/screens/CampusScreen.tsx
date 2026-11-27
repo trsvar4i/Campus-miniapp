@@ -1,0 +1,128 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
+import { useStore } from '../store';
+import { haptic, openMap } from '../tg';
+import type { Campus, Seat, Zone } from '../types';
+import { BottomBar, FEATURE_ICONS, Monogram, Spinner } from '../components/ui';
+
+export default function CampusScreen({ id }: { id: string }) {
+  const { config, active, setDraft, push, toast } = useStore();
+  const [campus, setCampus] = useState<Campus | null>(null);
+  const [zoneKey, setZoneKey] = useState<string>('');
+  const [seat, setSeat] = useState<Seat | null>(null);
+
+  useEffect(() => {
+    const load = () => api.campus(id).then((c) => {
+      setCampus(c);
+      setZoneKey((k) => k || c.zones[0].key);
+      setSeat((s) => (s && c.zones.flatMap((z) => z.seats!).find((x) => x.id === s.id)?.busy ? null : s));
+    }).catch((e) => toast(e.message));
+    load();
+    const t = window.setInterval(load, 10_000);
+    return () => window.clearInterval(t);
+  }, [id, toast]);
+
+  if (!campus) return <div className="page"><Spinner /></div>;
+  const zone = campus.zones.find((z) => z.key === zoneKey) as Zone;
+  const freeIn = (z: Zone) => z.seats!.filter((s) => !s.busy).length;
+
+  const pick = (s: Seat) => {
+    if (s.busy && !s.mine) { haptic.error(); return; }
+    haptic.tap();
+    setSeat(seat?.id === s.id ? null : s);
+  };
+
+  const next = () => {
+    if (!seat) return;
+    if (active) { toast('У вас уже есть активная бронь'); return; }
+    haptic.impact('medium');
+    setDraft({ campusId: campus.id, seatId: seat.id, zone: zone.name, features: seat.features });
+    push({ name: 'menu' });
+  };
+
+  return (
+    <div className="page has-bottom campus-page">
+      <section className="campus-hero" style={{ background: `linear-gradient(140deg, ${campus.color[0]}, ${campus.color[1]})` }}>
+        <Monogram name={campus.name} color={['rgba(255,255,255,.18)', 'rgba(255,255,255,.08)']} />
+        <div className="campus-kind light">{campus.kind} · SAFIA Campus</div>
+        <h1>{campus.name}</h1>
+        <p>{campus.fullName}</p>
+        <div className="hero-meta">
+          <span>📍 {campus.address}</span>
+          <span>🕗 {campus.hours}</span>
+        </div>
+        <div className="hero-actions">
+          <div className="hero-stat"><b>{campus.free}</b><span>свободно</span></div>
+          <div className="hero-stat"><b>{campus.total}</b><span>всего мест</span></div>
+          <button className="btn btn-glass btn-sm" onClick={() => openMap(campus.lat, campus.lng)}>Маршрут</button>
+        </div>
+      </section>
+
+      <div className="chips scroll">
+        {campus.zones.map((z) => (
+          <button key={z.key} className={`chip ${z.key === zoneKey ? 'on' : ''}`} onClick={() => { haptic.tap(); setZoneKey(z.key); setSeat(null); }}>
+            {z.icon} {z.name} <em>{freeIn(z)}</em>
+          </button>
+        ))}
+      </div>
+
+      <section className="card">
+        <div className="row between">
+          <div>
+            <b>{zone.name}</b>
+            <div className="muted small">{zone.desc}</div>
+          </div>
+          <div className="legend">
+            <span><i className="seat-dot free" />свободно</span>
+            <span><i className="seat-dot busy" />занято</span>
+          </div>
+        </div>
+
+        <div className="floor">
+          <div className="floor-label">☕️ SAFIA · касса</div>
+          <div className="seat-grid" style={{ gridTemplateColumns: `repeat(${zone.cols}, 1fr)` }}>
+            {zone.seats!.map((s) => (
+              <button
+                key={s.id}
+                className={`seat ${s.busy ? (s.mine ? 'mine' : 'busy') : 'free'} ${seat?.id === s.id ? 'sel' : ''} z-${zone.key}`}
+                onClick={() => pick(s)}
+                aria-label={`Место ${s.id}${s.busy ? ', занято' : ''}`}
+              >
+                {s.id}
+                {s.features.includes('hdmi') && <i className="seat-badge">🖥</i>}
+              </button>
+            ))}
+          </div>
+          <div className="floor-label bottom">{zone.key === 'window' ? '🪟 окна' : 'вход'}</div>
+        </div>
+      </section>
+
+      <section className="card rules-mini">
+        <div>⏱</div>
+        <p>После оплаты залога у вас <b>{config?.holdMinutes ?? 30} минут</b>, чтобы прийти. Иначе место сгорит, а средства не вернутся.</p>
+      </section>
+
+      <BottomBar>
+        {seat ? (
+          <div className="seat-sheet">
+            <div className="seat-sheet-head">
+              <div className="seat-big">{seat.id}</div>
+              <div>
+                <b>Место {seat.id}</b>
+                <div className="muted small">{zone.name}</div>
+              </div>
+            </div>
+            <div className="features">
+              {seat.features.map((f) => (
+                <span key={f} className="feature">{FEATURE_ICONS[f]} {config?.features[f] ?? f}</span>
+              ))}
+            </div>
+            <button className="btn btn-primary" onClick={next}>Выбрать залог из меню</button>
+          </div>
+        ) : (
+          <button className="btn btn-primary" disabled>Выберите место на схеме</button>
+        )}
+      </BottomBar>
+    </div>
+  );
+}

@@ -1,0 +1,39 @@
+export type MenuItem = { id: string; name: string; description: string; price: number; image: string };
+export type MenuCategory = { id: string; name: string; icon: string | null; items: MenuItem[] };
+
+export type Seat = { id: string; row: number; col: number; features: string[]; busy?: boolean; mine?: boolean };
+export type Zone = { key: string; name: string; desc?: string; icon: string; cols?: number; seats?: Seat[] };
+
+export type Campus = {
+  id: string; name: string; fullName: string; kind: string; address: string;
+  lat: number; lng: number; hours: string; color: [string, string];
+  total: number; free: number; zones: Zone[];
+};
+
+export type BookingStatus =
+  | 'pending_payment' | 'confirmed' | 'checked_in' | 'completed'
+  | 'expired' | 'cancelled' | 'payment_expired' | 'payment_failed';
+
+export type Booking = {
+  id: string; code: string; status: BookingStatus;
+  campus: { id: string; name: string; address: string; lat: number; lng: number };
+  seat: { id: string; zone: string; features: string[] };
+  items: { id: string; name: string; price: number; qty: number; image: string }[];
+  total: number;
+  createdAt: number; payDeadline: number | null; paidAt: number | null; expiresAt: number | null;
+  checkedInAt: number | null; endsAt: number | null; finishedAt: number | null;
+};
+
+export type User = {
+  id: number; firstName: string; username: string;
+  fullName: string | null; phone: string | null; institution: string | null; role: string | null;
+  registered: boolean;
+};
+
+export type Config = {
+  holdMinutes: number; payWindowMinutes: number; sessionHours: number;
+  minDeposit: number; paymentsLive: boolean; features: Record<string, string>;
+};
+
+export type Draft = { campusId: string; seatId: string; zone: string; features: string[] };
+export type Cart = Record<string, number>;

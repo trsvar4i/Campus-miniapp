@@ -1,0 +1,40 @@
+import { tg } from './tg';
+import type { Booking, Campus, Config, MenuCategory, User } from './types';
+
+async function req<T>(path: string, init: RequestInit & { staffKey?: string } = {}): Promise<T> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (tg?.initData) headers.Authorization = `tma ${tg.initData}`;
+  else headers['x-dev-user'] = encodeURIComponent(JSON.stringify({ id: 1, first_name: 'Гость' })); // локальная разработка
+  if (init.staffKey) headers['x-staff-key'] = init.staffKey;
+  const res = await fetch(`/api${path}`, { ...init, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Ошибка сети');
+  return data as T;
+}
+const post = <T>(path: string, body?: unknown, staffKey?: string) =>
+  req<T>(path, { method: 'POST', body: JSON.stringify(body ?? {}), staffKey });
+
+export const api = {
+  config: () => req<Config>('/config'),
+  menu: () => req<MenuCategory[]>('/menu'),
+  campuses: () => req<Campus[]>('/campuses'),
+  campus: (id: string) => req<Campus>(`/campuses/${id}`),
+  me: () => req<{ user: User; active: Booking | null }>('/me'),
+  register: (b: { fullName: string; phone: string; institution: string; role: string }) => post<{ user: User }>('/register', b),
+  bookings: () => req<Booking[]>('/bookings'),
+  booking: (id: string) => req<Booking>(`/bookings/${id}`),
+  createBooking: (b: { campusId: string; seatId: string; items: { id: string; qty: number }[] }) =>
+    post<{ booking: Booking; invoiceUrl: string | null; demo: boolean }>('/bookings', b),
+  payDemo: (id: string) => post<{ booking: Booking }>(`/bookings/${id}/pay-demo`),
+  cancel: (id: string) => post<Booking>(`/bookings/${id}/cancel`),
+  finish: (id: string) => post<Booking>(`/bookings/${id}/finish`),
+  staffBookings: (key: string, campusId?: string) =>
+    req<(Booking & { guest: { name: string; phone: string } })[]>(`/staff/bookings${campusId ? `?campusId=${campusId}` : ''}`, { staffKey: key }),
+  staffCheckin: (key: string, code: string) => post<Booking>('/staff/checkin', { code }, key),
+};
+
+// Картинки SAFIA отдаём через их же оптимизатор Next.js (webp, нужный размер)
+export const img = (src: string, w = 384) =>
+  src ? `https://safiabakery.uz/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75` : '';
+
+export const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/,/g, ' ')} сум`;
