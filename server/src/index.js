@@ -321,6 +321,8 @@ app.use('/api', api);
 // Статика собранного фронтенда
 const dist = path.resolve(__dirname, '../../web/dist');
 if (fs.existsSync(dist)) {
+  // фото меню: имя = id товара, меняются редко — пусть браузер держит их неделю
+  app.use('/menu', express.static(path.join(dist, 'menu'), { maxAge: '7d' }));
   app.use(express.static(dist, { maxAge: '1h', index: false }));
   app.get(/^\/(?!api|tg).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }

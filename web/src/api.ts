@@ -9,7 +9,8 @@ async function req<T>(path: string, init: RequestInit & { staffKey?: string } = 
   if (tg?.initData) headers.Authorization = `tma ${tg.initData}`;
   else headers['x-dev-user'] = encodeURIComponent(JSON.stringify({ id: DEV_ID, first_name: 'Гость' })); // локальная разработка
   if (init.staffKey) headers['x-staff-key'] = init.staffKey;
-  const res = await fetch(`/api${path}`, { ...init, headers });
+  // no-cache: браузер всегда сверяется с сервером (ETag), устаревшее меню из кеша не покажется
+  const res = await fetch(`/api${path}`, { cache: 'no-cache', ...init, headers });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Ошибка сети');
   return data as T;
@@ -37,8 +38,9 @@ export const api = {
 };
 
 // Картинки SAFIA отдаём через их же оптимизатор Next.js (webp, нужный размер)
-// Фото с safiabakery.uz идут через их оптимизатор, фото с доставки (cc.safiadelivery.com) — напрямую
+// Фото меню лежат у нас (/menu/<id>.webp, их готовит server/build-images.mjs).
+// Внешние ссылки остались только как запасной вариант: safiabakery.uz — через их оптимизатор, доставка — напрямую.
 export const img = (src: string, w = 384) =>
-  !src ? '' : src.includes('cc.safiadelivery.com') ? src : `https://safiabakery.uz/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
+  !src ? '' : src.startsWith('/') || src.includes('cc.safiadelivery.com') ? src : `https://safiabakery.uz/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75`;
 
 export const sum = (n: number) => `${n.toLocaleString('ru-RU').replace(/,/g, ' ')} сум`;
