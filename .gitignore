@@ -3,3 +3,4 @@ web/dist/
 server/data/*.db*
 server/data/menu.raw.json
 .env
+web/public/demo/

@@ -16,6 +16,7 @@ import { DialogHost } from './components/Dialog';
 import { ToastHost } from './toast';
 import { t, t as tr } from './i18n';
 import { useLang } from './i18n';
+import { asset } from './api';
 
 const TABS = [
   { name: 'home', label: 'Кампусы' as const, icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -32,7 +33,7 @@ export default function App() {
   if (!user) {
     return (
       <div className="splash">
-        <img src="/safia-logo.png" alt="SAFIA" />
+        <img src={asset('/safia-logo.png')} alt="SAFIA" />
         {bootError
           ? <div className="center"><p className="muted">{bootError}</p><button className="btn btn-ghost btn-sm" style={{ margin: '12px auto 0' }} onClick={() => location.reload()}>{t('Повторить')}</button></div>
           : <Spinner />}

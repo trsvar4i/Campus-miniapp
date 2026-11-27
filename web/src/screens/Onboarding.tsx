@@ -6,6 +6,7 @@ import { BottomBar, Checkbox, Icon } from '../components/ui';
 import { LegalBody, TERMS_VERSION, type LegalDocId } from '../legal';
 import { t } from '../i18n';
 import { PrefsMenu } from '../components/PrefsMenu';
+import { asset } from '../api';
 
 const SLIDES = [
   { icon: 'cowork', title: 'Учись и работай\nв SAFIA Campus', text: 'Островки SAFIA прямо в университетах и лицеях Ташкента — с любимыми десертами и кофе.' },
@@ -60,7 +61,7 @@ export default function Onboarding() {
     return (
       <div className="onboard">
         <div className="onboard-top">
-          <img src="/safia-logo.png" className="logo-lg" alt="SAFIA" />
+          <img src={asset('/safia-logo.png')} className="logo-lg" alt="SAFIA" />
           <span className="brand-word">Campus</span>
           <PrefsMenu />
         </div>

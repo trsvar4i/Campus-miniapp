@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api';
+import { api, asset } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { Booking, Campus } from '../types';
@@ -34,7 +34,7 @@ function CampusPhoto({ c }: { c: Campus }) {
       </div>
     );
   }
-  return <img className="campus-photo" src={`/campuses/${c.id}.jpg`} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return <img className="campus-photo" src={asset(`/campuses/${c.id}.jpg`)} alt="" loading="lazy" onError={() => setFailed(true)} />;
 }
 
 export function ActiveBanner() {
@@ -94,7 +94,7 @@ export default function Home() {
     <div className="page with-tabs">
       <header className="home-head">
         <div className="brand">
-          <img src="/safia-logo.png" alt="SAFIA" />
+          <img src={asset('/safia-logo.png')} alt="SAFIA" />
           <div>
             <b>SAFIA Campus</b>
             <span>{t('Привет, {name}', { name: user?.fullName?.split(' ')[0] || user?.firstName || t('друг') })}</span>
@@ -103,7 +103,7 @@ export default function Home() {
         <PrefsMenu />
       </header>
 
-      <section className="hero-card" style={{ backgroundImage: 'linear-gradient(90deg, rgba(26,22,16,.82), rgba(26,22,16,.45) 60%, rgba(26,22,16,.1)), url(/img/campus-space.jpg)' }}>
+      <section className="hero-card" style={{ backgroundImage: `linear-gradient(90deg, rgba(26,22,16,.82), rgba(26,22,16,.45) 60%, rgba(26,22,16,.1)), url(${asset('/img/campus-space.jpg')})` }}>
         <div>
           <h1>{t('Найди место')}<br />{t('для учёбы')}</h1>
           <p>{campuses ? <><Count value={totalFree} /> {t('свободных мест в {n} кампусах', { n: campuses.length })}</> : t('Загружаем кампусы…')}</p>

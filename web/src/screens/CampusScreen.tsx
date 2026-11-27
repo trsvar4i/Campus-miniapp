@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, asset } from '../api';
 import { useStore } from '../store';
 import { haptic, openMap } from '../tg';
 import type { Campus, Seat, Zone } from '../types';
@@ -60,7 +60,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
 
   return (
     <div className="page has-bottom campus-page">
-      <section className="campus-hero" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,17,12,.35), rgba(20,17,12,.85)), url(/campuses/${campus.id}.jpg), url(/img/campus-space.jpg)` }}>
+      <section className="campus-hero" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,17,12,.35), rgba(20,17,12,.85)), url(${asset(`/campuses/${campus.id}.jpg`)}), url(${asset('/img/campus-space.jpg')})` }}>
         <h1>{campus.name}</h1>
         <p>{campus.fullName}</p>
         <div className="hero-meta">

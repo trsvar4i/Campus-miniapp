@@ -7,7 +7,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:demo": "node ../server/build-demo-data.mjs && tsc --noEmit && vite build --mode demo",
+    "preview:demo": "vite preview --mode demo --port 4173"
   },
   "keywords": [],
   "author": "",
