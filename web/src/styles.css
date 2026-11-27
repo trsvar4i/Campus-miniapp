@@ -526,3 +526,33 @@ p { margin: 0; }
 .segmented.sm { display: flex; align-self: stretch; background: var(--bg); box-shadow: none; }
 .segmented.sm button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; font-size: 12.5px; }
 .legal-note { font-size: 13px; padding: 10px 12px; border-radius: 12px; background: var(--gold-soft); color: var(--gold-ink); }
+
+/* Знакомство: «Пропустить» рядом с «Далее» */
+.intro-actions { display: flex; gap: 8px; }
+.intro-actions .intro-skip { flex: 0 0 auto; width: auto; padding: 0 20px; }
+
+/* Шторка регистрации */
+.reg-sheet { gap: 16px; max-height: 92vh; overflow-y: auto; padding-bottom: calc(16px + var(--safe-b)); }
+.reg-head h2 { font-size: 22px; font-weight: 800; }
+.reg-head p { margin-top: 4px; }
+.reg-share { gap: 10px; }
+.reg-manual { align-self: center; font-size: 14px; padding: 6px; }
+.phone-done { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: 16px; background: var(--green-soft); color: var(--ink); }
+.phone-done .icon { color: var(--green); }
+.phone-done .link { margin-left: auto; }
+.optional { font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); margin-left: 4px; }
+.reg-toggle { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.reg-toggle input { width: 20px; height: 20px; accent-color: var(--gold-deep); margin: 0; }
+.reg-submit { flex: none; position: sticky; bottom: 0; }
+.reg-doc { display: flex; flex-direction: column; gap: 12px; }
+.reg-back { align-self: flex-start; font-size: 15px; }
+
+/* Главная: отметка «Ваш кампус» на фото */
+.campus-card { position: relative; }
+.mine-badge { position: absolute; top: 10px; left: 10px; display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; background: var(--inv); color: var(--on-inv); box-shadow: var(--shadow); }
+.mine-badge .icon { color: var(--gold); }
+:root[data-theme='dark'] .mine-badge .icon { color: var(--on-inv); }
+
+/* Профиль без регистрации */
+.profile-empty { align-items: center; text-align: center; gap: 10px; padding: 24px 18px; }
+.profile-empty h2 { font-size: 20px; font-weight: 800; }

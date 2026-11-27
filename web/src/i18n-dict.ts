@@ -124,6 +124,18 @@ export const UZ: Dict = {
   'Сессия не активна': 'Sessiya faol emas', 'Сначала пройдите регистрацию': 'Avval ro‘yxatdan o‘ting', 'Это место только что заняли — выберите другое': 'Bu joyni hozirgina band qilishdi — boshqasini tanlang',
   'Эту бронь нельзя отменить': 'Bu bronni bekor qilib bo‘lmaydi', 'Ошибка сети': 'Tarmoq xatosi',
   'Документ действует в редакции на русском языке.': 'Hujjat rus tilidagi tahririda amal qiladi.',
+  // регистрация при брони
+  'Пропустить': 'O‘tkazib yuborish', 'Смотреть кампусы': 'Kampuslarni ko‘rish', 'Ваш кампус': 'Sizning kampusingiz',
+  'Ваши данные': 'Ma’lumotlaringiz', 'Почти готово': 'Deyarli tayyor', 'Два шага — и место ваше. Это нужно один раз.': 'Ikki qadam — va joy sizniki. Bu bir marta kerak.',
+  'Их видит кассир, когда вы приходите по брони.': 'Ularni bron bo‘yicha kelganingizda kassir ko‘radi.', 'Как к вам обращаться': 'Sizga qanday murojaat qilaylik',
+  'Взяли из Telegram — можно поправить': 'Telegram’dan olindi — tuzatish mumkin', 'Поделиться номером из Telegram': 'Telegram’dan raqamni ulashish',
+  'Ввести вручную': 'Qo‘lda kiritish', 'Чтобы кассир нашёл вашу бронь, даже если у вас пропадёт интернет.': 'Internet uzilib qolsa ham, kassir broningizni topishi uchun.',
+  'по желанию': 'ixtiyoriy', 'Не учусь здесь': 'Bu yerda o‘qimayman', 'Я преподаю или работаю в {place}': '{place} da dars beraman yoki ishlayman',
+  'Кампус {place} будет первым на главной.': '{place} kampusi bosh sahifada birinchi bo‘ladi.', 'Согласен с': 'Roziman:', 'офертой': 'oferta', 'и': 'va',
+  'обработкой данных': 'ma’lumotlarni qayta ishlash', 'Укажите имя': 'Ismni kiriting', 'Укажите телефон': 'Telefonni kiriting', 'Примите условия': 'Shartlarni qabul qiling',
+  'Продолжить бронь': 'Bronni davom ettirish', 'Сохранить': 'Saqlash', 'Данные сохранены': 'Ma’lumotlar saqlandi',
+  'Готово, {name}! Теперь можно бронировать': 'Tayyor, {name}! Endi bron qilish mumkin', 'Изменить данные': 'Ma’lumotlarni o‘zgartirish', 'Заполнить сейчас': 'Hozir to‘ldirish',
+  'Смотреть кампусы и места можно без регистрации. Имя и телефон спросим один раз — когда будете бронировать.': 'Kampuslar va joylarni ro‘yxatdan o‘tmasdan ko‘rish mumkin. Ism va telefonni bir marta — bron qilayotganingizda so‘raymiz.',
 };
 
 export const EN: Dict = {
@@ -236,4 +248,15 @@ export const EN: Dict = {
   'Сессия не активна': 'Session is not active', 'Сначала пройдите регистрацию': 'Please sign up first', 'Это место только что заняли — выберите другое': 'This seat was just taken — pick another',
   'Эту бронь нельзя отменить': 'This booking can’t be cancelled', 'Ошибка сети': 'Network error',
   'Документ действует в редакции на русском языке.': 'The Russian version of this document is the binding one.',
+  'Пропустить': 'Skip', 'Смотреть кампусы': 'Browse campuses', 'Ваш кампус': 'Your campus',
+  'Ваши данные': 'Your details', 'Почти готово': 'Almost there', 'Два шага — и место ваше. Это нужно один раз.': 'Two steps and the seat is yours. Only needed once.',
+  'Их видит кассир, когда вы приходите по брони.': 'The cashier sees them when you arrive for your booking.', 'Как к вам обращаться': 'What should we call you',
+  'Взяли из Telegram — можно поправить': 'Taken from Telegram — feel free to edit', 'Поделиться номером из Telegram': 'Share number from Telegram',
+  'Ввести вручную': 'Enter manually', 'Чтобы кассир нашёл вашу бронь, даже если у вас пропадёт интернет.': 'So the cashier can find your booking even if your internet drops.',
+  'по желанию': 'optional', 'Не учусь здесь': 'I don’t study here', 'Я преподаю или работаю в {place}': 'I teach or work at {place}',
+  'Кампус {place} будет первым на главной.': 'The {place} campus will be first on the home screen.', 'Согласен с': 'I agree to the', 'офертой': 'offer', 'и': 'and',
+  'обработкой данных': 'data processing', 'Укажите имя': 'Enter your name', 'Укажите телефон': 'Enter your phone', 'Примите условия': 'Accept the terms',
+  'Продолжить бронь': 'Continue booking', 'Сохранить': 'Save', 'Данные сохранены': 'Details saved',
+  'Готово, {name}! Теперь можно бронировать': 'All set, {name}! You can book now', 'Изменить данные': 'Edit details', 'Заполнить сейчас': 'Fill in now',
+  'Смотреть кампусы и места можно без регистрации. Имя и телефон спросим один раз — когда будете бронировать.': 'You can browse campuses and seats without signing up. We’ll ask for your name and phone once — when you book.',
 };

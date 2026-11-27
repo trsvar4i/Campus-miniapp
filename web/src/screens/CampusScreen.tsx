@@ -7,7 +7,7 @@ import { BottomBar, Count, FeatureIcon, Icon, Spinner } from '../components/ui';
 import { t } from '../i18n';
 
 export default function CampusScreen({ id, seatId }: { id: string; seatId?: string }) {
-  const { config, active, setDraft, push, toast } = useStore();
+  const { config, active, setDraft, push, toast, user, askRegistration } = useStore();
   const [campus, setCampus] = useState<Campus | null>(null);
   const [zoneKey, setZoneKey] = useState<string>('');
   const [seat, setSeat] = useState<Seat | null>(null);
@@ -54,8 +54,12 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
     if (!seat) return;
     if (active) { toast(t('У вас уже есть активная бронь'), 'warning'); return; }
     haptic.impact('medium');
-    setDraft({ campusId: campus.id, seatId: seat.id, zone: zone.name, features: seat.features });
-    push({ name: 'menu' });
+    const go = () => {
+      setDraft({ campusId: campus.id, seatId: seat.id, zone: zone.name, features: seat.features });
+      push({ name: 'menu' });
+    };
+    // регистрация — только сейчас, когда человек уже выбрал место; после неё сразу идём дальше
+    if (!user?.registered) askRegistration(go); else go();
   };
 
   return (

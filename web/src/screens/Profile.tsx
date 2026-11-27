@@ -1,4 +1,8 @@
+import { useEffect, useState } from 'react';
+import { api } from '../api';
 import { useStore } from '../store';
+import type { Campus } from '../types';
+import { findCampus, prettyPhone } from '../components/RegisterSheet';
 import { Icon } from '../components/ui';
 import { useFavs } from '../favs';
 import { t } from '../i18n';
@@ -6,23 +10,38 @@ import { t } from '../i18n';
 const ROLE: Record<string, string> = { student: 'Студент', pupil: 'Ученик лицея', staff: 'Преподаватель', guest: 'Гость' };
 
 export default function Profile() {
-  const { user, config, push } = useStore();
+  const { user, config, push, askRegistration } = useStore();
+  const [campuses, setCampuses] = useState<Campus[] | null>(null);
+  useEffect(() => { if (user?.institution) api.campuses().then(setCampuses).catch(() => {}); }, [user?.institution]);
   const favs = useFavs();
   if (!user) return null;
+  const campus = findCampus(campuses, user.institution);
   const initials = (user.fullName || user.firstName || '?').split(' ').map((w) => w[0]).join('').slice(0, 2);
   return (
     <div className="page with-tabs">
-      <section className="profile-head">
-        <div className="avatar">{initials}</div>
-        <h1>{user.fullName}</h1>
-        <p className="muted">{t(ROLE[user.role || 'student'])}{user.institution ? ` · ${user.institution}` : ''}</p>
-      </section>
+      {user.registered ? (
+        <>
+          <section className="profile-head">
+            <div className="avatar">{initials}</div>
+            <h1>{user.fullName}</h1>
+            <p className="muted">{t(ROLE[user.role || 'student'])}{campus ? ` · ${campus.name}` : ''}</p>
+          </section>
 
-      <section className="card list">
-        <div className="list-row"><span>{t('Телефон')}</span><b>{user.phone}</b></div>
-        {user.username && <div className="list-row"><span>Telegram</span><b>@{user.username}</b></div>}
-        <div className="list-row"><span>{t('Избранное в меню')}</span><b>{favs.length}</b></div>
-      </section>
+          <section className="card list">
+            <div className="list-row"><span>{t('Телефон')}</span><b>{prettyPhone(user.phone)}</b></div>
+            {user.username && <div className="list-row"><span>Telegram</span><b>@{user.username}</b></div>}
+            <div className="list-row"><span>{t('Избранное в меню')}</span><b>{favs.length}</b></div>
+            <button className="list-row" onClick={() => askRegistration()}><span>{t('Изменить данные')}</span><b>›</b></button>
+          </section>
+        </>
+      ) : (
+        <section className="card profile-empty">
+          <div className="avatar">{initials}</div>
+          <h2>{t('Привет, {name}', { name: user.firstName || t('друг') })}</h2>
+          <p className="muted">{t('Смотреть кампусы и места можно без регистрации. Имя и телефон спросим один раз — когда будете бронировать.')}</p>
+          <button className="btn btn-ghost" onClick={() => askRegistration()}>{t('Заполнить сейчас')}</button>
+        </section>
+      )}
 
       <section className="card rules">
         <h3>{t('Правила SAFIA Campus')}</h3>

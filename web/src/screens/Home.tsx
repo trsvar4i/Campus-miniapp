@@ -6,6 +6,7 @@ import type { Booking, Campus } from '../types';
 import { Count, Icon, Segmented, Spinner, mmss, useNow } from '../components/ui';
 import { t } from '../i18n';
 import { PrefsMenu } from '../components/PrefsMenu';
+import { findCampus } from '../components/RegisterSheet';
 
 const FILTERS = () => [['all', t('Все')], ['uni', t('Университеты')], ['lyceum', t('Лицеи')]] as const;
 
@@ -85,8 +86,11 @@ export default function Home() {
       l = l.filter((c) => (c.name + c.fullName + c.address).toLowerCase().includes(s));
     }
     if (pos) l = [...l].sort((a, b) => distanceKm(pos, a) - distanceKm(pos, b));
+    // кампус, где человек учится, — всегда первым
+    const mine = findCampus(l, user?.institution ?? null);
+    if (mine) l = [mine, ...l.filter((c) => c !== mine)];
     return l;
-  }, [campuses, filter, q, pos]);
+  }, [campuses, filter, q, pos, user?.institution]);
 
   const totalFree = campuses?.reduce((n, c) => n + c.free, 0) ?? 0;
 
@@ -141,6 +145,7 @@ export default function Home() {
           return (
             <button key={c.id} className="campus-card" onClick={() => { haptic.impact(); push({ name: 'campus', id: c.id }); }}>
               <CampusPhoto c={c} />
+              {findCampus([c], user?.institution ?? null) && <span className="mine-badge"><Icon name="star" size={13} /> {t('Ваш кампус')}</span>}
               <div className="campus-body">
                 <div className="campus-title">
                   <b>{c.name}</b>

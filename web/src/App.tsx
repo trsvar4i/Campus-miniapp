@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useStore } from './store';
 import { haptic, setBackButton } from './tg';
 import { Spinner } from './components/ui';
-import Onboarding from './screens/Onboarding';
+import Intro, { introSeen } from './screens/Intro';
+import { RegisterSheet } from './components/RegisterSheet';
 import Home from './screens/Home';
 import CampusScreen from './screens/CampusScreen';
 import MenuScreen from './screens/MenuScreen';
@@ -27,6 +28,7 @@ const TABS = [
 export default function App() {
   const { user, route, stack, back, reset, active, bootError, config } = useStore();
   useLang(); // смена языка перерисовывает всё приложение (t() читает текущий язык)
+  const [intro, setIntro] = useState(introSeen);
 
   useEffect(() => setBackButton(stack.length > 1 ? back : null), [stack.length, back]);
 
@@ -40,7 +42,7 @@ export default function App() {
       </div>
     );
   }
-  if (!user.registered) return <><Onboarding /><ToastHost /></>;
+  if (!intro) return <><Intro onDone={() => setIntro(true)} /><ToastHost /></>;
 
   const isTab = stack.length === 1;
   let screen;
@@ -73,6 +75,7 @@ export default function App() {
           ))}
         </nav>
       )}
+      <RegisterSheet />
       <ToastHost />
       <DialogHost />
     </>

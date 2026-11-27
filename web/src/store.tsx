@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
 import type { Booking, Cart, Config, Draft, MenuCategory, MenuItem, User } from './types';
 import { haptic } from './tg';
@@ -36,6 +36,10 @@ type Store = {
   reset: (r: Route) => void;
   toast: (msg: string, kind?: ToastKind) => void;
   repeat: (b: Booking) => void;
+  registration: { open: boolean; hasNext: boolean };
+  /** Открыть регистрацию; then — что сделать после (например, продолжить бронь) */
+  askRegistration: (then?: () => void) => void;
+  closeRegistration: (done: boolean) => void;
   bootError: string | null;
 };
 
@@ -56,6 +60,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setUser(me.user);
     setActive(me.active);
   }, []);
+
+  const [registration, setRegistration] = useState({ open: false, hasNext: false });
+  const regThen = useRef<(() => void) | null>(null);
 
   const [bootError, setBootError] = useState<string | null>(null);
 
@@ -86,6 +93,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     reset: (r) => { setStack([r]); window.scrollTo(0, 0); },
     toast, bootError,
+    registration,
+    askRegistration: (then) => { regThen.current = then ?? null; setRegistration({ open: true, hasNext: Boolean(then) }); },
+    closeRegistration: (done) => {
+      const next = regThen.current;
+      regThen.current = null;
+      setRegistration({ open: false, hasNext: false });
+      if (done && next) setTimeout(next, 280); // даём шторке уехать вниз
+    },
     // «Повторить»: тот же заказ в корзину и тот же кампус с выбранным местом (если оно свободно)
     repeat: (b) => {
       const next: Cart = {};
