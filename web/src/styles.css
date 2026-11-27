@@ -28,6 +28,8 @@
   --track: #efe8da;
   --photo-bg: #efe9df;
   --check-border: #c8b48a;
+  --btn-grad: linear-gradient(135deg, #1a1a1a, #3a3226);
+  --btn-glow: 0 8px 22px rgba(26, 26, 26, 0.18);
   color-scheme: light;
 }
 
@@ -54,6 +56,9 @@
   --track: #2e2a21;
   --photo-bg: #25221d;
   --check-border: #6b6252;
+  /* светлое золото, как плитка места Q1 */
+  --btn-grad: linear-gradient(135deg, #f4e6c4, #dcc38b 60%, #c9a866);
+  --btn-glow: 0 8px 26px rgba(220, 195, 139, 0.28);
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
   color-scheme: dark;
 }
@@ -95,7 +100,9 @@ p { margin: 0; }
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn-primary { background: var(--inv); color: var(--on-inv); }
-.btn-primary:not(:disabled) { background: linear-gradient(135deg, #1a1a1a, #3a3226); }
+.btn-primary:not(:disabled) { background: var(--btn-grad); box-shadow: var(--btn-glow); }
+/* неактивная — плоская и приглушённая, чтобы разница с активной была видна сразу */
+.btn-primary:disabled { background: var(--busy); color: var(--muted); opacity: 1; }
 .btn-ghost { background: var(--gold-soft); color: var(--gold-ink); }
 .btn-danger-ghost { background: var(--red-soft); color: var(--red); }
 .btn-glass { background: rgba(255, 255, 255, 0.2); color: #fff; backdrop-filter: blur(8px); }

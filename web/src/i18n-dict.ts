@@ -159,7 +159,7 @@ export const EN: Dict = {
   'Залог за место {seat}': 'Deposit for seat {seat}', 'Выберите блюдо или напиток — заказ будет ждать вас на кассе при чек-ине.': 'Pick a dish or a drink — your order will be waiting at the counter when you check in.',
   'Поиск по меню SAFIA': 'Search the SAFIA menu', 'Избранное': 'Favourites', 'В избранное': 'Add to favourites', 'Убрать из избранного': 'Remove from favourites',
   'Ничего не нашлось': 'Nothing found', 'Описание скоро появится.': 'Description coming soon.',
-  'Далее · {n} шт.': 'Next · {n} items', 'Добавьте позицию': 'Add an item',
+  'Далее · {n} шт.': 'Next · {n} pcs', 'Добавьте позицию': 'Add an item',
   'Торты': 'Cakes', 'Пироги': 'Pies', 'Пекарня': 'Bakery', 'Сеты Safia': 'Safia sets', 'Пирожные': 'Pastries',
   'Вкусняшки': 'Treats', 'Grab&Go': 'Grab&Go', 'Свечки': 'Candles', 'ПП продукция': 'Healthy range', 'Напитки': 'Drinks',
   'Круглые торты': 'Round cakes', 'Прямоугольные торты': 'Rectangular cakes', 'Мини торты': 'Mini cakes', 'Рулеты': 'Rolls',
