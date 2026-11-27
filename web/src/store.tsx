@@ -53,8 +53,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [menu, setMenu] = useState<MenuCategory[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cart, setCart] = useState<Cart>({});
-  const [stack, setStack] = useState<Route[]>(() =>
-    new URLSearchParams(location.search).has('panel') ? [{ name: 'home' }, { name: 'staff' }] : [{ name: 'home' }]);
+  // Панель кампуса сразу: ?panel в адресе (планшет) или ссылка из бота t.me/<бот>/<app>?startapp=panel
+  const [stack, setStack] = useState<Route[]>(() => {
+    const q = new URLSearchParams(location.search);
+    const start = (window as { Telegram?: { WebApp?: { initDataUnsafe?: { start_param?: string } } } }).Telegram?.WebApp?.initDataUnsafe?.start_param
+      ?? q.get('tgWebAppStartParam');
+    return q.has('panel') || start === 'panel' ? [{ name: 'home' }, { name: 'staff' }] : [{ name: 'home' }];
+  });
 
   const refreshMe = useCallback(async () => {
     const me = await api.me();
