@@ -62,15 +62,20 @@ function walkIn(campusId: string, seatId: string) {
   return ((h >>> 0) % 1000) / 1000 < share;
 }
 
-async function currentUser(): Promise<DbUser> {
-  const tg = (window as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { id: number; first_name?: string; username?: string } } } } }).Telegram?.WebApp;
-  const devId = Number(new URLSearchParams(location.search).get('dev')) || 1;
-  const u = tg?.initDataUnsafe?.user ?? { id: devId, first_name: 'Гость' };
-  const existing = await store.getUser(u.id);
-  if (existing) return existing;
-  const fresh: DbUser = { tg_id: u.id, first_name: u.first_name || '', username: u.username || '', full_name: null, phone: null, institution: null, role: null, created_at: now() };
-  await store.saveUser(fresh);
-  return fresh;
+// Текущий пользователь кешируется в памяти: в облаке каждый запрос — это поход в сеть (~0,4 с)
+let meCache: Promise<DbUser> | null = null;
+function currentUser(): Promise<DbUser> {
+  meCache ??= (async () => {
+    const tg = (window as { Telegram?: { WebApp?: { initDataUnsafe?: { user?: { id: number; first_name?: string; username?: string } } } } }).Telegram?.WebApp;
+    const devId = Number(new URLSearchParams(location.search).get('dev')) || 1;
+    const u = tg?.initDataUnsafe?.user ?? { id: devId, first_name: 'Гость' };
+    const existing = await store.getUser(u.id);
+    if (existing) return existing;
+    const fresh: DbUser = { tg_id: u.id, first_name: u.first_name || '', username: u.username || '', full_name: null, phone: null, institution: null, role: null, created_at: now() };
+    await store.saveUser(fresh);
+    return fresh;
+  })().catch((e) => { meCache = null; throw e; });
+  return meCache;
 }
 
 const publicUser = (u: DbUser): User => ({
@@ -232,6 +237,7 @@ export async function demoRequest<T>(path: string, init: RequestInit & { staffKe
     if (!body.termsVersion) throw new HttpError('Примите условия оферты и политику конфиденциальности');
     const u = { ...me, full_name: name, phone: tel, institution: String(body.institution || ''), role: String(body.role || 'student') };
     await store.saveUser(u);
+    meCache = Promise.resolve(u);
     return done({ user: publicUser(u) });
   }
 

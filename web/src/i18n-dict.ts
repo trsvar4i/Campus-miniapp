@@ -153,6 +153,10 @@ export const UZ: Dict = {
   'Место {seat} закрыто': '{seat}-joy yopildi', 'Место {seat} снова доступно': '{seat}-joy yana ochiq', 'Завершённые сегодня': 'Bugun yakunlanganlar',
   'Ваш заказ готовится — кассир позовёт, когда будет готов.': 'Buyurtmangiz tayyorlanmoqda — tayyor bo‘lganda kassir chaqiradi.', 'Заказ выдан — приятной учёбы!': 'Buyurtma berildi — yaxshi o‘qishlar!',
   'Неизвестный статус заказа': 'Noma’lum buyurtma holati',
+  // 3 часа при любом заказе
+  'Даже при минимальном заказе место ваше': 'Hatto eng kichik buyurtmada ham joy sizniki', 'на {n} часа': '{n} soatga', ' — с розетками и всеми входами.': ' — rozetkalar va barcha ulagichlar bilan.',
+  'Место ваше на {n} часа': 'Joy {n} soatga sizniki', 'Даже при минимальном заказе — учитесь и работайте спокойно, можно освободить раньше.': 'Hatto eng kichik buyurtmada ham — bemalol o‘qing va ishlang, ertaroq bo‘shatish mumkin.',
+  'Залог — любой заказ из меню SAFIA, даже минимальный, и место ваше на 3 часа. После оплаты у вас 30 минут, чтобы прийти, иначе бронь сгорает без возврата.': 'Garov — SAFIA menyusidan istalgan buyurtma, hatto eng kichigi ham, va joy 3 soatga sizniki. To‘lovdan keyin kelish uchun 30 daqiqangiz bor, aks holda bron qaytarilmasdan yonib ketadi.',
 };
 
 export const EN: Dict = {
@@ -292,4 +296,7 @@ export const EN: Dict = {
   'Место {seat} закрыто': 'Seat {seat} closed', 'Место {seat} снова доступно': 'Seat {seat} is available again', 'Завершённые сегодня': 'Finished today',
   'Ваш заказ готовится — кассир позовёт, когда будет готов.': 'Your order is being prepared — the cashier will call you when it’s ready.', 'Заказ выдан — приятной учёбы!': 'Order served — enjoy your study!',
   'Неизвестный статус заказа': 'Unknown order status',
+  'Даже при минимальном заказе место ваше': 'Even with the smallest order, the seat is yours', 'на {n} часа': 'for {n} hours', ' — с розетками и всеми входами.': ' — with outlets and all the ports.',
+  'Место ваше на {n} часа': 'The seat is yours for {n} hours', 'Даже при минимальном заказе — учитесь и работайте спокойно, можно освободить раньше.': 'Even with the smallest order — study and work in peace, you can leave earlier.',
+  'Залог — любой заказ из меню SAFIA, даже минимальный, и место ваше на 3 часа. После оплаты у вас 30 минут, чтобы прийти, иначе бронь сгорает без возврата.': 'The deposit is any order from the SAFIA menu, even the smallest, and the seat is yours for 3 hours. After paying you have 30 minutes to arrive, otherwise the booking expires without a refund.',
 };

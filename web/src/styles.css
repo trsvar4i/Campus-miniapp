@@ -676,3 +676,7 @@ body.panel-mode .tabbar { display: none; }
 /* экран брони гостя: статус заказа */
 .order-state { display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; font-weight: 600; color: #b7791f; }
 .order-state.served { color: var(--green); }
+
+.rules-mini.good { background: var(--green-soft); }
+.rules-mini.good > div { color: var(--green); }
+.rules-mini.good p { color: var(--ink); }

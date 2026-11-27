@@ -124,6 +124,11 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
         </div>
       </section>
 
+      <section className="card rules-mini good">
+        <div><Icon name="chair" size={24} /></div>
+        <p>{t('Даже при минимальном заказе место ваше')} <b>{t('на {n} часа', { n: config?.sessionHours ?? 3 })}</b>{t(' — с розетками и всеми входами.')}</p>
+      </section>
+
       <section className="card rules-mini">
         <div><Icon name="timer" size={24} /></div>
         <p>{t('После оплаты залога у вас')} <b>{t('{n} минут', { n: config?.holdMinutes ?? 30 })}</b>{t(', чтобы прийти. Иначе место сгорит, а средства не вернутся.')}</p>
