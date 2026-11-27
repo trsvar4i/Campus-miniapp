@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
 import type { Booking, Cart, Config, Draft, MenuCategory, MenuItem, User } from './types';
+import { haptic } from './tg';
 
 export type Route =
   | { name: 'home' }
   | { name: 'bookings' }
   | { name: 'profile' }
-  | { name: 'campus'; id: string }
+  | { name: 'campus'; id: string; seatId?: string }
   | { name: 'menu' }
   | { name: 'checkout' }
   | { name: 'booking'; id: string }
@@ -32,6 +33,7 @@ type Store = {
   back: () => void;
   reset: (r: Route) => void;
   toast: (msg: string) => void;
+  repeat: (b: Booking) => void;
   toastMsg: string | null;
   bootError: string | null;
 };
@@ -88,6 +90,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
     reset: (r) => { setStack([r]); window.scrollTo(0, 0); },
     toast, toastMsg, bootError,
+    // «Повторить»: тот же заказ в корзину и тот же кампус с выбранным местом (если оно свободно)
+    repeat: (b) => {
+      const next: Cart = {};
+      for (const i of b.items) if (itemById.has(i.id)) next[i.id] = i.qty;
+      setCart(next);
+      haptic.impact();
+      const missing = b.items.length - Object.keys(next).length;
+      if (missing) toast(missing === b.items.length ? 'Этих позиций больше нет в меню' : 'Часть позиций больше нет в меню');
+      setStack((s) => [...s, { name: 'campus', id: b.campus.id, seatId: b.seat.id }]);
+      window.scrollTo(0, 0);
+    },
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

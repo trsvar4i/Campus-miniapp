@@ -16,8 +16,29 @@ export const STATUS_LABEL: Record<string, string> = {
   payment_failed: 'Ошибка оплаты',
 };
 
+// Этапы брони: оплата → приход → на месте → завершено
+const STEPS = ['Оплачено', 'Пришли', 'На месте', 'Готово'];
+function Progress({ status }: { status: Booking['status'] }) {
+  const reached = { pending_payment: -1, confirmed: 0, checked_in: 2, completed: 3, expired: 0, cancelled: 0, payment_expired: -1, payment_failed: -1 }[status];
+  const broken = status === 'expired' || status === 'cancelled';
+  if (reached < 0 && !broken) return null;
+  return (
+    <div className="progress" role="list" aria-label="Этапы брони">
+      {STEPS.map((s, i) => {
+        const state = i <= reached ? 'on' : broken && i === reached + 1 ? 'fail' : '';
+        return (
+          <div key={s} className={`progress-step ${state}`} role="listitem">
+            <i />
+            <span>{broken && i === reached + 1 ? (status === 'expired' ? 'Сгорела' : 'Отменена') : s}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function BookingScreen({ id }: { id: string }) {
-  const { config, refreshMe, reset, toast } = useStore();
+  const { config, refreshMe, reset, toast, repeat, active } = useStore();
   const [b, setB] = useState<Booking | null>(null);
   const now = useNow();
 
@@ -58,6 +79,7 @@ export default function BookingScreen({ id }: { id: string }) {
   return (
     <div className="page">
       <div className={`status-pill s-${b.status}`}>{STATUS_LABEL[b.status]}</div>
+      <Progress status={b.status} />
 
       {confirmed && (
         <section className="timer-card">
@@ -126,7 +148,12 @@ export default function BookingScreen({ id }: { id: string }) {
 
       {confirmed && <button className="btn btn-danger-ghost" onClick={cancel}>Отменить бронь</button>}
       {checked && <button className="btn btn-ghost" onClick={finish}>Освободить место</button>}
-      {!confirmed && !checked && <button className="btn btn-primary" onClick={() => reset({ name: 'home' })}>Забронировать новое место</button>}
+      {!confirmed && !checked && b.status !== 'pending_payment' && (
+        <>
+          {!active && <button className="btn btn-primary" onClick={() => repeat(b)}>Повторить: {b.campus.name} · {b.seat.id}</button>}
+          <button className={`btn ${active ? 'btn-primary' : 'btn-ghost'}`} onClick={() => reset({ name: 'home' })}>Выбрать другое место</button>
+        </>
+      )}
     </div>
   );
 }

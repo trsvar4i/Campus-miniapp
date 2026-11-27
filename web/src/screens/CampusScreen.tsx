@@ -3,9 +3,9 @@ import { api } from '../api';
 import { useStore } from '../store';
 import { haptic, openMap } from '../tg';
 import type { Campus, Seat, Zone } from '../types';
-import { BottomBar, FeatureIcon, Icon, Monogram, Spinner } from '../components/ui';
+import { BottomBar, FeatureIcon, Icon, Spinner } from '../components/ui';
 
-export default function CampusScreen({ id }: { id: string }) {
+export default function CampusScreen({ id, seatId }: { id: string; seatId?: string }) {
   const { config, active, setDraft, push, toast } = useStore();
   const [campus, setCampus] = useState<Campus | null>(null);
   const [zoneKey, setZoneKey] = useState<string>('');
@@ -14,13 +14,19 @@ export default function CampusScreen({ id }: { id: string }) {
   useEffect(() => {
     const load = () => api.campus(id).then((c) => {
       setCampus(c);
-      setZoneKey((k) => k || c.zones[0].key);
-      setSeat((s) => (s && c.zones.flatMap((z) => z.seats!).find((x) => x.id === s.id)?.busy ? null : s));
+      const preset = seatId ? c.zones.find((z) => z.seats!.some((x) => x.id === seatId)) : undefined;
+      setZoneKey((k) => k || preset?.key || c.zones[0].key);
+      setSeat((s) => {
+        const all = c.zones.flatMap((z) => z.seats!);
+        if (s) return all.find((x) => x.id === s.id)?.busy ? null : s;
+        const want = seatId && all.find((x) => x.id === seatId);
+        return want && !want.busy ? want : null; // прошлое место, если свободно
+      });
     }).catch((e) => toast(e.message));
     load();
     const t = window.setInterval(load, 10_000);
     return () => window.clearInterval(t);
-  }, [id, toast]);
+  }, [id, seatId, toast]);
 
   if (!campus) return <div className="page"><Spinner /></div>;
   const zone = campus.zones.find((z) => z.key === zoneKey) as Zone;
@@ -42,9 +48,7 @@ export default function CampusScreen({ id }: { id: string }) {
 
   return (
     <div className="page has-bottom campus-page">
-      <section className="campus-hero" style={{ background: `linear-gradient(140deg, ${campus.color[0]}, ${campus.color[1]})` }}>
-        <Monogram name={campus.name} color={['rgba(255,255,255,.18)', 'rgba(255,255,255,.08)']} />
-        <div className="campus-kind light">{campus.kind} · SAFIA Campus</div>
+      <section className="campus-hero" style={{ backgroundImage: `linear-gradient(180deg, rgba(20,17,12,.35), rgba(20,17,12,.85)), url(/campuses/${campus.id}.jpg), url(/img/campus-space.jpg)` }}>
         <h1>{campus.name}</h1>
         <p>{campus.fullName}</p>
         <div className="hero-meta">

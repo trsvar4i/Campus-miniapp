@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
-import type { Campus } from '../types';
+import type { Booking, Campus } from '../types';
 import { Icon, Spinner, mmss, useNow } from '../components/ui';
 
 function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
@@ -52,7 +52,12 @@ export function ActiveBanner() {
 }
 
 export default function Home() {
-  const { user, push } = useStore();
+  const { user, push, active, repeat } = useStore();
+  const [last, setLast] = useState<Booking | null>(null);
+  useEffect(() => {
+    if (active) return;
+    api.bookings().then((l) => setLast(l.find((b) => b.paidAt && b.items.length) ?? null)).catch(() => {});
+  }, [active]);
   const now = useNow(60_000);
   const [campuses, setCampuses] = useState<Campus[] | null>(null);
   const [filter, setFilter] = useState<'all' | 'uni' | 'lyceum'>('all');
@@ -93,7 +98,7 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="hero-card">
+      <section className="hero-card" style={{ backgroundImage: 'linear-gradient(90deg, rgba(26,22,16,.82), rgba(26,22,16,.45) 60%, rgba(26,22,16,.1)), url(/img/campus-space.jpg)' }}>
         <div>
           <h1>Найди место<br />для учёбы</h1>
           <p>{campuses ? `${totalFree} свободных мест в ${campuses.length} кампусах` : 'Загружаем кампусы…'}</p>
@@ -101,6 +106,17 @@ export default function Home() {
       </section>
 
       <ActiveBanner />
+
+      {!active && last && (
+        <button className="repeat-card" onClick={() => repeat(last)}>
+          <div className="seat-big sm">{last.seat.id}</div>
+          <div className="grow">
+            <b>Как в прошлый раз</b>
+            <span>{last.campus.name} · {last.items.map((i) => i.name).join(', ')}</span>
+          </div>
+          <em>Повторить</em>
+        </button>
+      )}
 
       <div className="search">
         <Icon name="search" />

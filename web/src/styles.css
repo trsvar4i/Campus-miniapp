@@ -104,9 +104,9 @@ p { margin: 0; }
 .brand b { display: block; font-size: 17px; font-weight: 800; }
 .brand span { font-size: 13px; color: var(--muted); }
 
-.hero-card { position: relative; overflow: hidden; border-radius: 24px; padding: 22px 20px; background: linear-gradient(135deg, #e9d6a9, var(--gold) 55%, #c9a866); color: #2b2111; display: flex; justify-content: space-between; align-items: center; }
+.hero-card { position: relative; overflow: hidden; border-radius: 24px; padding: 28px 20px; min-height: 150px; background: #2a231a center / cover no-repeat; color: #fff; display: flex; justify-content: space-between; align-items: center; }
 .hero-card h1 { font-size: 26px; font-weight: 800; line-height: 1.1; }
-.hero-card p { margin-top: 8px; font-weight: 600; opacity: 0.8; font-size: 14px; }
+.hero-card p { margin-top: 8px; font-weight: 600; font-size: 14px; color: var(--gold); }
 .hero-art { font-size: 64px; transform: rotate(-12deg); filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.15)); }
 
 .active-banner { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--ink); color: #fff; width: 100%; }
@@ -156,7 +156,7 @@ p { margin: 0; }
 .feature .icon { vertical-align: -0.25em; }
 
 /* ---------- Campus ---------- */
-.campus-hero { position: relative; margin: -16px -16px 0; padding: 28px 20px 20px; color: #fff; border-radius: 0 0 28px 28px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.campus-hero { position: relative; margin: -16px -16px 0; padding: 96px 20px 20px; background: #2a231a center / cover no-repeat; color: #fff; border-radius: 0 0 28px 28px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
 .campus-hero .monogram { position: absolute; right: -10px; top: -10px; width: 150px; height: 150px; font-size: 56px; border-radius: 44px; transform: rotate(12deg); }
 .campus-hero h1 { font-size: 32px; font-weight: 800; }
 .campus-hero p { opacity: 0.8; font-size: 14px; max-width: 80%; }
@@ -336,3 +336,34 @@ p { margin: 0; }
 .legal-sheet { max-height: 85vh; }
 .legal-sheet .btn { position: sticky; bottom: 0; flex: none; }
 .link.small { font-size: inherit; }
+
+/* Меню: избранное и «Сразу» */
+.menu-tools { display: flex; gap: 8px; }
+.menu-tools .search { flex: 1; min-width: 0; }
+.ready-toggle { flex: none; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 14px; border-radius: 16px; background: #fff; box-shadow: var(--shadow); font-weight: 700; font-size: 14px; color: var(--ink); border: 1.5px solid transparent; }
+.ready-toggle .icon { color: var(--gold-deep); }
+.ready-toggle.on { background: var(--ink); color: #fff; }
+.ready-toggle.on .icon { color: var(--gold); }
+.product-img { position: relative; }
+.tag-ready { position: absolute; left: 8px; top: 8px; background: rgba(26, 26, 26, 0.78); color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; backdrop-filter: blur(4px); }
+.fav { position: absolute; right: 6px; top: 6px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.92); color: #9a9188; }
+.fav.static { position: static; flex: none; background: var(--bg); width: 40px; height: 40px; }
+.fav.on { color: #d64545; }
+.fav.on .icon path { fill: currentColor; }
+.cat-fav { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #fdeeee; color: #d64545; }
+.cat-fav .icon path { fill: currentColor; }
+.ready-note { margin: -4px 0 0; font-size: 13px; font-weight: 600; color: var(--green); }
+
+/* Этапы брони */
+.progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.progress-step { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.progress-step i { height: 6px; border-radius: 3px; background: var(--line); }
+.progress-step.on { color: var(--ink); }
+.progress-step.on i { background: var(--green); }
+.progress-step.fail { color: var(--red); }
+.progress-step.fail i { background: var(--red); }
+/* Повторить прошлую бронь */
+.repeat-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
+.repeat-card .grow { min-width: 0; }
+.repeat-card .grow span { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.repeat-card em { font-style: normal; font-weight: 700; font-size: 14px; color: var(--gold-deep); flex: none; }

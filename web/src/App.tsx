@@ -42,7 +42,7 @@ export default function App() {
     case 'home': screen = <Home />; break;
     case 'bookings': screen = <Bookings />; break;
     case 'profile': screen = <Profile />; break;
-    case 'campus': screen = <CampusScreen id={route.id} />; break;
+    case 'campus': screen = <CampusScreen id={route.id} seatId={route.seatId} />; break;
     case 'menu': screen = <MenuScreen />; break;
     case 'checkout': screen = <Checkout />; break;
     case 'booking': screen = <BookingScreen id={route.id} />; break;
