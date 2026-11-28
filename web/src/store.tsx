@@ -11,6 +11,7 @@ export type Route =
   | { name: 'profile' }
   | { name: 'campus'; id: string; seatId?: string }
   | { name: 'menu' }
+  | { name: 'assistant' }
   | { name: 'checkout' }
   | { name: 'booking'; id: string }
   | { name: 'staff' }
@@ -28,6 +29,7 @@ type Store = {
   setDraft: (d: Draft | null) => void;
   cart: Cart;
   setQty: (id: string, qty: number) => void;
+  addItems: (ids: string[]) => boolean;
   clearCart: () => void;
   route: Route;
   stack: Route[];
@@ -39,7 +41,7 @@ type Store = {
   registration: { open: boolean; hasNext: boolean };
   /** Открыть регистрацию; then — что сделать после (например, продолжить бронь) */
   askRegistration: (then?: () => void) => void;
-  closeRegistration: (done: boolean) => void;
+  closeRegistration: (done: boolean, openAssistant?: boolean) => void;
   bootError: string | null;
 };
 
@@ -93,6 +95,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (qty <= 0) delete n[id]; else n[id] = Math.min(qty, 10);
       return n;
     }),
+    addItems: (ids) => {
+      if (new Set(ids).size !== ids.length) return false;
+      const canAdd = (current: Cart) => ids.every((id) =>
+        itemById.has(id) && itemById.get(id)?.inStock !== false && (current[id] ?? 0) < 10);
+      if (!ids.length || !canAdd(cart)) return false;
+      setCart((current) => {
+        if (!canAdd(current)) return current;
+        const updated = { ...current };
+        for (const id of ids) updated[id] = (updated[id] ?? 0) + 1;
+        return updated;
+      });
+      return true;
+    },
     clearCart: () => setCart({}),
     route: stack[stack.length - 1], stack,
     push: (r) => { setStack((s) => [...s, r]); window.scrollTo(0, 0); },
@@ -101,11 +116,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     toast, bootError,
     registration,
     askRegistration: (then) => { regThen.current = then ?? null; setRegistration({ open: true, hasNext: Boolean(then) }); },
-    closeRegistration: (done) => {
+    closeRegistration: (done, openAssistant) => {
       const next = regThen.current;
       regThen.current = null;
       setRegistration({ open: false, hasNext: false });
       if (done && next) setTimeout(next, 280); // даём шторке уехать вниз
+      if (done && openAssistant && !next) setStack((s) => [...s, { name: 'assistant' }]);
     },
     // «Повторить»: тот же заказ в корзину и тот же кампус с выбранным местом (если оно свободно)
     repeat: (b) => {

@@ -1,5 +1,14 @@
-export type MenuItem = { id: string; name: string; description: string; price: number; image: string; sub?: string };
+export type MenuItem = { id: string; name: string; description: string; price: number; image: string; sub?: string; inStock?: boolean };
 export type MenuCategory = { id: string; name: string; icon: string | null; items: MenuItem[] };
+export type AssistantOffer = {
+  title: string;
+  items: Pick<MenuItem, 'id' | 'name' | 'price' | 'image'>[];
+  total: number;
+  remaining: number | null;
+};
+export type AssistantMessage =
+  | { role: 'user'; text: string }
+  | { role: 'assistant'; text: string; offers: AssistantOffer[] };
 
 export type Seat = { id: string; row: number; col: number; features: string[]; busy?: boolean; mine?: boolean };
 export type Zone = { key: string; name: string; desc?: string; icon: string; cols?: number; seats?: Seat[] };

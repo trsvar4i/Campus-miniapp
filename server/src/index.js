@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { db, HOLDING } from './db.js';
 import { CAMPUSES, FEATURES, findSeat, totalSeats } from './campuses.js';
 import { botEnabled, sendMessage, startPolling, tg, verifyInitData } from './telegram.js';
+import { createAssistant } from './assistant.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -30,6 +31,16 @@ const MIN = 60_000;
 // ---------- Меню ----------
 const MENU = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/menu.json'), 'utf8'));
 const ITEMS = new Map(MENU.flatMap((c) => c.items.map((i) => [i.id, { ...i, category: c.name }])));
+const askAssistant = createAssistant(MENU);
+const assistantRequests = new Set();
+const readChat = db.prepare('SELECT state FROM assistant_chats WHERE user_id = ?');
+const saveChat = db.prepare('INSERT INTO assistant_chats (user_id, state) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET state = excluded.state');
+const deleteChat = db.prepare('DELETE FROM assistant_chats WHERE user_id = ?');
+
+function assistantChat(userId) {
+  const row = readChat.get(userId);
+  return row ? JSON.parse(row.state) : { messages: [], budget: null, preferences: '' };
+}
 
 // ---------- Helpers ----------
 const now = () => Date.now();
@@ -169,6 +180,43 @@ api.get('/config', (_req, res) => res.json({
 api.get('/menu', (_req, res) => {
   res.set('Cache-Control', 'public, max-age=600');
   res.json(MENU);
+});
+
+api.get('/assistant/chat', auth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ messages: assistantChat(req.user.tg_id).messages, available: Boolean(process.env.OPENAI_API_KEY?.trim()) });
+});
+
+api.delete('/assistant/chat', auth, (req, res) => {
+  const id = req.user.tg_id;
+  if (assistantRequests.has(id)) throw new HttpError(409, 'Дождитесь ответа ассистента.');
+  deleteChat.run(id);
+  res.json({ ok: true });
+});
+
+api.post('/assistant/chat', auth, async (req, res) => {
+  const id = req.user.tg_id;
+  const key = process.env.OPENAI_API_KEY?.trim();
+  if (!key) throw new HttpError(503, 'Чат недоступен. На сервере нужно настроить OPENAI_API_KEY.');
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+  if (!text || text.length > 1000) throw new HttpError(400, 'Напишите сообщение до 1000 символов.');
+  if (assistantRequests.has(id)) throw new HttpError(409, 'Дождитесь ответа ассистента.');
+  if (assistantRequests.size >= 5) throw new HttpError(429, 'Ассистент занят. Попробуйте ещё раз через минуту.');
+  const lang = ['ru', 'en', 'uz'].includes(req.body.lang) ? req.body.lang : 'ru';
+  const { messages, budget, preferences } = assistantChat(id);
+  assistantRequests.add(id);
+  try {
+    const reply = await askAssistant({ key, model: process.env.OPENAI_MODEL || 'gpt-5-mini',
+      text, lang, history: messages, budget, preferences });
+    const updated = [...messages, { role: 'user', text }, reply.message].slice(-40);
+    saveChat.run(id, JSON.stringify({ messages: updated, budget: reply.budget, preferences: reply.preferences }));
+    res.json({ messages: updated });
+  } catch (error) {
+    console.error('Assistant request failed:', error.message);
+    throw new HttpError(502, 'Ассистент сейчас не ответил. Попробуйте отправить сообщение ещё раз.');
+  } finally {
+    assistantRequests.delete(id);
+  }
 });
 
 api.get('/campuses', (_req, res) => {

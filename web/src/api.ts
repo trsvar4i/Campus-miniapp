@@ -1,5 +1,5 @@
 import { tg } from './tg';
-import type { Board, Booking, Campus, Config, MenuCategory, OrderStatus, StaffRole, User } from './types';
+import type { AssistantMessage, Board, Booking, Campus, Config, MenuCategory, OrderStatus, StaffRole, User } from './types';
 import { t } from './i18n';
 
 // Dev-режим: ?dev=2 в адресе — войти другим тестовым пользователем
@@ -26,6 +26,9 @@ const post = <T>(path: string, body?: unknown, staffKey?: string) =>
 export const api = {
   config: () => req<Config>('/config'),
   menu: () => req<MenuCategory[]>('/menu'),
+  assistantChat: () => req<{ messages: AssistantMessage[]; available: boolean }>('/assistant/chat'),
+  assistantSend: (text: string, lang: string) => post<{ messages: AssistantMessage[] }>('/assistant/chat', { text, lang }),
+  assistantReset: () => req<{ ok: true }>('/assistant/chat', { method: 'DELETE' }),
   campuses: () => req<Campus[]>('/campuses'),
   campus: (id: string) => req<Campus>(`/campuses/${id}`),
   me: () => req<{ user: User; active: Booking | null }>('/me'),

@@ -87,6 +87,7 @@ export default function MenuScreen() {
   return (
     <div className="page has-bottom menu-page">
       <div className="sticky-head">
+        <button className="btn btn-ghost btn-sm" onClick={() => push({ name: 'assistant' })}>{t('Ассистент SAFIA')}</button>
         <h1 className="title">{t('Залог за место {seat}', { seat: draft?.seatId ?? '' })}</h1>
         <p className="muted small">{t('Выберите блюдо или напиток — заказ будет ждать вас на кассе при чек-ине.')}</p>
         <div className="search">

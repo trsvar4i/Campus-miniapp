@@ -32,6 +32,15 @@ export function setBackButton(handler: (() => void) | null) {
   return () => { bb.offClick(handler); bb.hide(); };
 }
 
+export function setMainButton(text: string, handler: () => void) {
+  const button = inTelegram ? W?.MainButton : null;
+  if (!button) return;
+  button.setText(text);
+  button.onClick(handler);
+  button.show();
+  return () => { button.offClick(handler); button.hide(); };
+}
+
 export function openInvoice(url: string): Promise<'paid' | 'cancelled' | 'failed' | 'pending'> {
   return new Promise((resolve) => {
     if (!W?.openInvoice) { window.open(url, '_blank'); resolve('pending'); return; }

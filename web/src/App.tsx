@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useStore } from './store';
 import { haptic, setBackButton } from './tg';
 import { Spinner } from './components/ui';
@@ -18,6 +18,8 @@ import { ToastHost } from './toast';
 import { t, t as tr } from './i18n';
 import { useLang } from './i18n';
 import { asset } from './api';
+
+const Assistant = lazy(() => import('./screens/Assistant'));
 
 const TABS = [
   { name: 'home', label: 'Кампусы' as const, icon: 'M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' },
@@ -52,6 +54,7 @@ export default function App() {
     case 'profile': screen = <Profile />; break;
     case 'campus': screen = <CampusScreen id={route.id} seatId={route.seatId} />; break;
     case 'menu': screen = <MenuScreen />; break;
+    case 'assistant': screen = <Suspense fallback={<Spinner />}><Assistant /></Suspense>; break;
     case 'checkout': screen = <Checkout />; break;
     case 'booking': screen = <BookingScreen id={route.id} />; break;
     case 'staff': screen = <Panel />; break;

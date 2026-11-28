@@ -31,6 +31,7 @@ export default function Profile() {
             <div className="list-row"><span>{t('Телефон')}</span><b>{prettyPhone(user.phone)}</b></div>
             {user.username && <div className="list-row"><span>Telegram</span><b>@{user.username}</b></div>}
             <div className="list-row"><span>{t('Избранное в меню')}</span><b>{favs.length}</b></div>
+            <button className="list-row" onClick={() => push({ name: 'assistant' })}><span>{t('Ассистент SAFIA')}</span><b aria-hidden="true">›</b></button>
             <button className="list-row" onClick={() => askRegistration()}><span>{t('Изменить данные')}</span><b>›</b></button>
           </section>
         </>

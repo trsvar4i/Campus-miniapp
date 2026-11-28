@@ -3,6 +3,19 @@
 type Dict = Record<string, string>;
 
 export const UZ: Dict = {
+  'Ассистент SAFIA': 'SAFIA yordamchisi', 'Новый чат': 'Yangi chat', 'Комбо': 'Kombo',
+  'Расскажите, чего хочется и на какой бюджет рассчитываете. Предложу вариант из меню, и мы сможем его изменить.': 'Nima istaysiz va budjetingiz qancha? Menyudan variant taklif qilaman, keyin uni o‘zgartirishimiz mumkin.',
+  'Комбо до 75 000 сум': '75 000 so‘mgacha kombo', 'Что взять к кофе?': 'Qahva bilan nima olsam bo‘ladi?',
+  'Замени напиток': 'Ichimlikni almashtir', 'Предложи дешевле': 'Arzonroq variant taklif qil', 'Покажи другой вариант': 'Boshqa variantni ko‘rsat',
+  'Загружаем чат…': 'Chat yuklanmoqda…', 'Ассистент готовит ответ…': 'Yordamchi javob tayyorlamoqda…',
+  'Сообщение ассистенту': 'Yordamchiga xabar', 'Напишите сообщение…': 'Xabar yozing…', 'Отправить': 'Yuborish',
+  'В корзину': 'Savatga', 'Перейти в корзину': 'Savatga o‘tish', 'Продолжить к выбору места': 'Joy tanlashga o‘tish',
+  'Останется {amount}': '{amount} qoladi', 'Добавлено в корзину.': 'Savatga qo‘shildi.',
+  'Проверьте наличие и лимит в 10 штук на одну позицию.': 'Mavjudligini va har bir mahsulot uchun 10 dona limitni tekshiring.',
+  'Для чата нужна версия с сервером.': 'Chat uchun serverli versiya kerak.',
+  'Чат недоступен. На сервере нужно настроить OPENAI_API_KEY.': 'Chat mavjud emas. Serverda OPENAI_API_KEY sozlanishi kerak.',
+  'Ассистент сейчас не ответил. Попробуйте отправить сообщение ещё раз.': 'Yordamchi javob bermadi. Xabarni qayta yuboring.',
+  'Дождитесь ответа ассистента.': 'Yordamchining javobini kuting.',
   // навигация и общее
   'Кампусы': 'Kampuslar', 'Брони': 'Bronlar', 'Профиль': 'Profil', 'Назад': 'Orqaga', 'Повторить': 'Takrorlash',
   'Да': 'Ha', 'Отмена': 'Bekor qilish', 'Готово': 'Tayyor', 'Далее': 'Keyingi', 'Добавить': 'Qo‘shish', 'Изменить': 'O‘zgartirish',
@@ -160,6 +173,19 @@ export const UZ: Dict = {
 };
 
 export const EN: Dict = {
+  'Ассистент SAFIA': 'SAFIA Assistant', 'Новый чат': 'New chat', 'Комбо': 'Combo',
+  'Расскажите, чего хочется и на какой бюджет рассчитываете. Предложу вариант из меню, и мы сможем его изменить.': 'Tell me what you feel like and your budget. I’ll suggest something from the menu, and we can adjust it together.',
+  'Комбо до 75 000 сум': 'A combo under 75,000 UZS', 'Что взять к кофе?': 'What goes well with coffee?',
+  'Замени напиток': 'Swap the drink', 'Предложи дешевле': 'Make it cheaper', 'Покажи другой вариант': 'Show another option',
+  'Загружаем чат…': 'Loading chat…', 'Ассистент готовит ответ…': 'Assistant is preparing a reply…',
+  'Сообщение ассистенту': 'Message the assistant', 'Напишите сообщение…': 'Write a message…', 'Отправить': 'Send',
+  'В корзину': 'Add to cart', 'Перейти в корзину': 'Go to cart', 'Продолжить к выбору места': 'Continue to seat selection',
+  'Останется {amount}': '{amount} left', 'Добавлено в корзину.': 'Added to cart.',
+  'Проверьте наличие и лимит в 10 штук на одну позицию.': 'Check availability and the limit of 10 per item.',
+  'Для чата нужна версия с сервером.': 'Chat requires the server-backed version.',
+  'Чат недоступен. На сервере нужно настроить OPENAI_API_KEY.': 'Chat is unavailable. Set OPENAI_API_KEY on the server.',
+  'Ассистент сейчас не ответил. Попробуйте отправить сообщение ещё раз.': 'The assistant couldn’t reply. Try sending your message again.',
+  'Дождитесь ответа ассистента.': 'Wait for the assistant’s reply.',
   'Кампусы': 'Campuses', 'Брони': 'Bookings', 'Профиль': 'Profile', 'Назад': 'Back', 'Повторить': 'Repeat',
   'Да': 'Yes', 'Отмена': 'Cancel', 'Готово': 'Done', 'Далее': 'Next', 'Добавить': 'Add', 'Изменить': 'Edit',
   'Маршрут': 'Directions', 'Демо': 'Demo', 'сум': 'sum', 'км': 'km', 'друг': 'friend',

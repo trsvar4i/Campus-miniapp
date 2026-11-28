@@ -38,6 +38,10 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_bookings_seat ON bookings(campus_id, seat_id, status);
   CREATE INDEX IF NOT EXISTS idx_bookings_user ON bookings(user_id, status);
+  CREATE TABLE IF NOT EXISTS assistant_chats (
+    user_id INTEGER PRIMARY KEY REFERENCES users(tg_id),
+    state TEXT NOT NULL
+  );
 `);
 
 // Миграции для уже созданных баз

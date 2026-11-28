@@ -26,16 +26,17 @@ function openState(hours: string, now: Date) {
   return { open, label: open ? t('Открыто до {time}', { time: `${m[3].padStart(2, '0')}:${m[4]}` }) : t('Закрыто · откроется в {time}', { time: `${m[1].padStart(2, '0')}:${m[2]}` }) };
 }
 
-function CampusPhoto({ c }: { c: Campus }) {
+function CampusLogo({ campus }: { campus: Campus }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
-    return (
-      <div className="campus-photo placeholder" style={{ color: c.color[0] }} aria-hidden="true">
-        <Icon name="cup" size={28} />
+  return (
+    <div className="campus-logo-panel" style={{ color: campus.color[0] }} aria-hidden="true">
+      <div className={`campus-logo${campus.id === 'wiut' && !failed ? ' campus-logo-dark' : ''}`}>
+        {failed ? <span>{campus.name}</span> : (
+          <img src={asset(`/campuses/${campus.id}-logo.webp`)} alt="" loading="lazy" onError={() => setFailed(true)} />
+        )}
       </div>
-    );
-  }
-  return <img className="campus-photo" src={asset(`/campuses/${c.id}.jpg`)} alt="" loading="lazy" onError={() => setFailed(true)} />;
+    </div>
+  );
 }
 
 export function ActiveBanner() {
@@ -115,6 +116,7 @@ export default function Home() {
       </section>
 
       <ActiveBanner />
+      {user?.registered && <button className="btn btn-ghost" onClick={() => push({ name: 'assistant' })}>{t('Ассистент SAFIA')}</button>}
 
       {!active && last && (
         <button className="repeat-card" onClick={() => repeat(last)}>
@@ -144,7 +146,7 @@ export default function Home() {
           const level = c.free === 0 ? 'none' : ratio < 0.15 ? 'low' : ratio < 0.4 ? 'mid' : 'ok';
           return (
             <button key={c.id} className="campus-card" onClick={() => { haptic.impact(); push({ name: 'campus', id: c.id }); }}>
-              <CampusPhoto c={c} />
+              <CampusLogo campus={c} />
               {findCampus([c], user?.institution ?? null) && <span className="mine-badge"><Icon name="star" size={13} /> {t('Ваш кампус')}</span>}
               <div className="campus-body">
                 <div className="campus-title">

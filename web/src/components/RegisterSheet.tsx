@@ -95,7 +95,7 @@ export function RegisterSheet() {
       haptic.success();
       setUser(res.user);
       toast(editing ? t('Данные сохранены') : t('Готово, {name}! Теперь можно бронировать', { name: res.user.fullName?.split(' ')[0] ?? '' }), 'success');
-      closeRegistration(true);
+      closeRegistration(true, !editing);
     } catch (e) {
       haptic.error();
       toast((e as Error).message);

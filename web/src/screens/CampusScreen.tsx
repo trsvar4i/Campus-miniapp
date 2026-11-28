@@ -59,7 +59,10 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
       push({ name: 'menu' });
     };
     // регистрация — только сейчас, когда человек уже выбрал место; после неё сразу идём дальше
-    if (!user?.registered) askRegistration(go); else go();
+    if (!user?.registered) askRegistration(() => {
+      go();
+      push({ name: 'assistant' });
+    }); else go();
   };
 
   return (
