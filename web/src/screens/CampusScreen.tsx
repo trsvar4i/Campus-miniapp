@@ -5,6 +5,7 @@ import { haptic, openMap } from '../tg';
 import type { Campus, Seat, Zone } from '../types';
 import { BottomBar, Count, FeatureIcon, Icon, Spinner } from '../components/ui';
 import { t } from '../i18n';
+import { STATIC_DEMO } from '../api';
 
 export default function CampusScreen({ id, seatId }: { id: string; seatId?: string }) {
   const { config, active, setDraft, push, toast, user, askRegistration } = useStore();
@@ -61,7 +62,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
     // регистрация — только сейчас, когда человек уже выбрал место; после неё сразу идём дальше
     if (!user?.registered) askRegistration(() => {
       go();
-      push({ name: 'assistant' });
+      if (!STATIC_DEMO) push({ name: 'assistant' }); // в статическом демо чата нет — сразу меню
     }); else go();
   };
 

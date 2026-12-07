@@ -123,6 +123,36 @@ class CloudStore implements Store {
   }
 }
 
+// ---------- облако: Cloudflare Worker + D1 (worker/) — не засыпает, и через него же работает бот заявок ----------
+class WorkerStore implements Store {
+  readonly kind = 'cloud' as const;
+  constructor(private api: string) {}
+  private async call(path: string, init: RequestInit = {}) {
+    const res = await fetch(`${this.api}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...(init.headers || {}) } });
+    if (!res.ok) throw new Error('Ошибка сети');
+    return res.json().catch(() => null);
+  }
+  private qs = (o: Record<string, string | number | undefined>) =>
+    Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&');
+
+  async getUser(id: number) { return (await this.call(`/users/${id}`)) as DbUser | null; }
+  async saveUser(u: DbUser) { await this.call('/users', { method: 'PUT', body: JSON.stringify(u) }); }
+  async usersByIds(ids: number[]) { return ids.length ? ((await this.call(`/users?ids=${[...new Set(ids)].join(',')}`)) as DbUser[]) : []; }
+  async bookings(q: Query) {
+    return (await this.call(`/bookings?${this.qs({ id: q.id, userId: q.userId, campusId: q.campusId, statuses: q.statuses?.join(','), code: q.code, since: q.since, limit: q.limit })}`)) as Row[];
+  }
+  async insertBooking(r: Row) { await this.call('/bookings', { method: 'POST', body: JSON.stringify(r) }); }
+  async patchBooking(id: string, patch: Partial<Row>) { await this.call(`/bookings/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) }); }
+  async blocks(campusId?: string) { return (await this.call(`/blocks${campusId ? `?campusId=${encodeURIComponent(campusId)}` : ''}`)) as Block[]; }
+  async setBlock(campusId: string, seatId: string, blocked: boolean) {
+    await this.call('/blocks', { method: 'PUT', body: JSON.stringify({ campus_id: campusId, seat_id: seatId, blocked }) });
+  }
+}
+
+// Порядок выбора: Cloudflare Worker → Supabase → только этот браузер
+const API_ = import.meta.env.VITE_API_URL as string | undefined;
 const URL_ = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const KEY_ = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const store: Store = URL_ && KEY_ ? new CloudStore(URL_.replace(/\/$/, ''), KEY_) : new LocalStore();
+export const store: Store = API_
+  ? new WorkerStore(API_.replace(/\/$/, ''))
+  : URL_ && KEY_ ? new CloudStore(URL_.replace(/\/$/, ''), KEY_) : new LocalStore();

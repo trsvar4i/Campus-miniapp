@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, asset } from '../api';
+import { STATIC_DEMO, api, asset } from '../api';
 import { useStore } from '../store';
 import { haptic } from '../tg';
 import type { Booking, Campus } from '../types';
@@ -116,7 +116,7 @@ export default function Home() {
       </section>
 
       <ActiveBanner />
-      {user?.registered && <button className="btn btn-ghost" onClick={() => push({ name: 'assistant' })}>{t('Ассистент SAFIA')}</button>}
+      {!STATIC_DEMO && user?.registered && <button className="btn btn-ghost" onClick={() => push({ name: 'assistant' })}>{t('Ассистент SAFIA')}</button>}
 
       {!active && last && (
         <button className="repeat-card" onClick={() => repeat(last)}>

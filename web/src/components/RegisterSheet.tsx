@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Drawer } from 'vaul';
-import { api } from '../api';
+import { STATIC_DEMO, api } from '../api';
 import { useStore } from '../store';
 import { haptic, inTelegram, requestPhone, tgUser } from '../tg';
 import { Checkbox, Icon } from './ui';
@@ -95,7 +95,7 @@ export function RegisterSheet() {
       haptic.success();
       setUser(res.user);
       toast(editing ? t('Данные сохранены') : t('Готово, {name}! Теперь можно бронировать', { name: res.user.fullName?.split(' ')[0] ?? '' }), 'success');
-      closeRegistration(true, !editing);
+      closeRegistration(true, !editing && !STATIC_DEMO); // ассистенту нужен сервер — в статическом демо не открываем
     } catch (e) {
       haptic.error();
       toast((e as Error).message);

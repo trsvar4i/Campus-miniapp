@@ -1,0 +1,21 @@
+# SAFIA Campus — облачный бэкенд демо на Cloudflare (бесплатный тариф):
+# база броней (D1), API для mini app и Telegram-бот заявок для админа.
+name = "safia-campus-api"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+# Раз в минуту: сгорание броней, напоминания «осталось 10 минут», итог дня в 23:00 по Ташкенту
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+WEBAPP_URL = "https://trsvar4i.github.io/Campus-miniapp/"
+MANAGER_PIN = "0000"
+
+# database_id заполняется после `npx wrangler d1 create safia-campus`
+[[d1_databases]]
+binding = "DB"
+database_name = "safia-campus"
+database_id = "06c66ab9-3774-4fcf-8997-b1db9de65531"
+
+# Секрет (не в файле!): токен бота — `npx wrangler secret put BOT_TOKEN`
