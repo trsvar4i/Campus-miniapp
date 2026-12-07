@@ -60,6 +60,10 @@ export default {
         ctx.waitUntil(onUpdate(env, update).catch((e) => console.error('update', e)));
         return new Response('ok');
       }
+      if (p === '/webhook-info') {
+        if (url.searchParams.get('pin') !== env.MANAGER_PIN) return json({ error: 'pin' }, 403);
+        return json(await tg(env, 'getWebhookInfo', {}));
+      }
       if (p === '/setup') {
         if (url.searchParams.get('pin') !== env.MANAGER_PIN) return json({ error: 'pin' }, 403);
         return json(await setupBot(env, `${url.origin}/tg`));
