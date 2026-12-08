@@ -21,7 +21,7 @@ interface Env {
 
 type Row = {
   id: string; code: string; user_id: number; campus_id: string; seat_id: string;
-  items: string; total: number; status: string; order_status: string; created_at: number;
+  items: string; total: number; bonus: number; status: string; order_status: string; created_at: number;
   pay_deadline: number | null; paid_at: number | null; expires_at: number | null;
   checked_in_at: number | null; ends_at: number | null; finished_at: number | null; reminded: number;
 };
@@ -104,9 +104,9 @@ export default {
       }
       if (p === '/bookings' && req.method === 'POST') {
         const b = (await req.json()) as Row & { items: unknown };
-        await env.DB.prepare(`INSERT INTO bookings (id, code, user_id, campus_id, seat_id, items, total, status, order_status, created_at, pay_deadline, paid_at, expires_at, checked_in_at, ends_at, finished_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-          .bind(b.id, b.code, b.user_id, b.campus_id, b.seat_id, JSON.stringify(b.items ?? []), b.total, b.status, b.order_status ?? 'new',
+        await env.DB.prepare(`INSERT INTO bookings (id, code, user_id, campus_id, seat_id, items, total, bonus, status, order_status, created_at, pay_deadline, paid_at, expires_at, checked_in_at, ends_at, finished_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .bind(b.id, b.code, b.user_id, b.campus_id, b.seat_id, JSON.stringify(b.items ?? []), b.total, b.bonus ?? 0, b.status, b.order_status ?? 'new',
             b.created_at, b.pay_deadline, b.paid_at, b.expires_at, b.checked_in_at, b.ends_at, b.finished_at).run();
         ctx.waitUntil(syncMessage(env, b.id).catch((e) => console.error('sync', e)));
         return json({ ok: true }, 201);
@@ -215,9 +215,9 @@ function render(r: Row, u: User | null, panelUrl: string) {
   } else if (r.status === 'completed') {
     head = `⚪️ <b>Завершена</b> в ${hhmm(r.finished_at)} · ${esc(campus)}`;
   } else if (r.status === 'expired') {
-    head = `⚪️ <b>Сгорела</b> в ${hhmm(r.finished_at)} — гость не пришёл · залог ${money(r.total)} удержан · ${esc(campus)}`;
+    head = `⚪️ <b>Не пришёл</b> · место снято в ${hhmm(r.finished_at)} · ${money(r.total)} на балансе гостя · ${esc(campus)}`;
   } else if (r.status === 'cancelled') {
-    head = `⚪️ <b>Отменена</b> в ${hhmm(r.finished_at)} · ${esc(campus)}`;
+    head = `⚪️ <b>Отменена</b> в ${hhmm(r.finished_at)} · ${money(r.total)} на балансе гостя · ${esc(campus)}`;
   } else {
     head = `⚪️ ${esc(r.status)} · ${esc(campus)}`;
   }
@@ -232,6 +232,7 @@ function render(r: Row, u: User | null, panelUrl: string) {
     '<b>Залог:</b>',
     ...items.map((i) => `• ${esc(i.name)} × ${i.qty} — ${money(i.price * i.qty)}`),
     `Итого: <b>${money(r.total)}</b>`,
+    ...(r.bonus ? [`С баланса SAFIA: ${money(r.bonus)} · деньгами: ${money(r.total - r.bonus)}`] : []),
   ];
   if (r.status === 'confirmed') lines.push('', `Ждём до <b>${hhmm(r.expires_at)}</b> · после прихода место на ${SESSION_HOURS} часа`);
   return { text: lines.join('\n'), reply_markup: { inline_keyboard: buttons } };
@@ -267,7 +268,7 @@ async function daySummary(env: Env, t: number) {
   const items = new Map<string, number>();
   for (const b of today) for (const i of JSON.parse(b.items) as { name: string; qty: number }[]) items.set(i.name, (items.get(i.name) ?? 0) + i.qty);
   const top = [...items].sort((a, b) => b[1] - a[1])[0];
-  const stat = (l: Row[]) => `брони ${l.length} · пришли ${l.filter((b) => b.checked_in_at).length} · сгорели ${l.filter((b) => b.status === 'expired').length} · ${money(l.reduce((s, b) => s + b.total, 0))}`;
+  const stat = (l: Row[]) => `брони ${l.length} · пришли ${l.filter((b) => b.checked_in_at).length} · не пришли ${l.filter((b) => b.status === 'expired').length} · ${money(l.reduce((s, b) => s + b.total, 0))}`;
   const date = new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: TZ });
   return [
     `📊 <b>Итоги дня</b> · ${date}`,

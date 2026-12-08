@@ -10,7 +10,6 @@ crons = ["* * * * *"]
 
 [vars]
 WEBAPP_URL = "https://trsvar4i.github.io/Campus-miniapp/"
-MANAGER_PIN = "0000"
 
 # database_id заполняется после `npx wrangler d1 create safia-campus`
 [[d1_databases]]
@@ -18,4 +17,5 @@ binding = "DB"
 database_name = "safia-campus"
 database_id = "06c66ab9-3774-4fcf-8997-b1db9de65531"
 
-# Секрет (не в файле!): токен бота — `npx wrangler secret put BOT_TOKEN`
+# Секреты (не в файле!): BOT_TOKEN — токен бота, MANAGER_PIN — код подписки на заявки.
+# Задаются в Cloudflare → Worker → Settings → Variables and Secrets (тип Secret).

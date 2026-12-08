@@ -11,7 +11,7 @@ import type { Booking } from '../types';
 export type OrderStatus = 'new' | 'preparing' | 'served';
 export type Row = {
   id: string; code: string; user_id: number; campus_id: string; seat_id: string;
-  items: Booking['items']; total: number; status: Booking['status']; order_status: OrderStatus; created_at: number;
+  items: Booking['items']; total: number; bonus?: number; status: Booking['status']; order_status: OrderStatus; created_at: number;
   pay_deadline: number | null; paid_at: number | null; expires_at: number | null;
   checked_in_at: number | null; ends_at: number | null; finished_at: number | null;
 };

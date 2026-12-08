@@ -17,3 +17,6 @@ export function t(ru: string, vars?: Record<string, string | number>): string {
 export const useLang = () => usePrefs().lang;
 
 export const LOCALE = { ru: 'ru-RU', uz: 'uz-UZ', en: 'en-GB' } as const;
+
+/** «22 декабря» на языке приложения */
+export const dayMonth = (ts: number) => new Date(ts).toLocaleDateString(LOCALE[getLang()], { day: 'numeric', month: 'long' });

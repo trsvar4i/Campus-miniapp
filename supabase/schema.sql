@@ -57,3 +57,4 @@ create policy demo_blocks_rw on public.seat_blocks for all to anon using (true) 
 
 grant select, insert, update on public.users, public.bookings to anon;
 grant select, insert, update, delete on public.seat_blocks to anon;
+alter table bookings add column if not exists bonus bigint not null default 0;

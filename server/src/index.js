@@ -7,6 +7,7 @@ import { db, HOLDING } from './db.js';
 import { CAMPUSES, FEATURES, findSeat, totalSeats } from './campuses.js';
 import { botEnabled, sendMessage, startPolling, tg, verifyInitData } from './telegram.js';
 import { createAssistant } from './assistant.js';
+import { BALANCE_DAYS, walletOf } from './wallet.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -62,13 +63,15 @@ function rowToBooking(r) {
     campus: campus && { id: campus.id, name: campus.name, address: campus.address, lat: campus.lat, lng: campus.lng },
     seat: { id: r.seat_id, zone: found?.zone.name, features: found?.seat.features || [] },
     orderStatus: r.order_status || 'new',
-    items: JSON.parse(r.items), total: r.total,
+    items: JSON.parse(r.items), total: r.total, bonus: r.bonus || 0,
     createdAt: r.created_at, payDeadline: r.pay_deadline, paidAt: r.paid_at,
     expiresAt: r.expires_at, checkedInAt: r.checked_in_at, endsAt: r.ends_at, finishedAt: r.finished_at,
   };
 }
 
 const getBooking = (id) => db.prepare('SELECT * FROM bookings WHERE id = ?').get(id);
+const walletFor = (userId) =>
+  walletOf(db.prepare('SELECT * FROM bookings WHERE user_id = ?').all(userId).map(rowToBooking));
 const activeBookingOf = (userId) =>
   db.prepare(`SELECT * FROM bookings WHERE user_id = ? AND status IN (${HOLDING.map(() => '?').join(',')}) ORDER BY created_at DESC LIMIT 1`)
     .get(userId, ...HOLDING);
@@ -93,7 +96,7 @@ function confirmBooking(id, paymentRef) {
   sendMessage(r.user_id,
     `✅ <b>Место ${b.seat.id} забронировано</b>\n${b.campus.name} · ${b.seat.zone}\n\n` +
     `Приходите до <b>${hhmm(b.expiresAt)}</b> и назовите код <b>${b.code}</b> на кассе — там же получите заказ.\n` +
-    `⚠️ Если не придёте за ${cfg.holdMinutes} минут, бронь сгорит, а залог не возвращается.`);
+    `Не успеете за ${cfg.holdMinutes} минут — место освободится, а деньги останутся на балансе SAFIA на ${BALANCE_DAYS} дней.`);
   return b;
 }
 
@@ -103,7 +106,7 @@ function sweep() {
 
   for (const r of db.prepare(`SELECT * FROM bookings WHERE status='confirmed' AND expires_at < ?`).all(t)) {
     db.prepare(`UPDATE bookings SET status='expired', finished_at=? WHERE id=?`).run(t, r.id);
-    sendMessage(r.user_id, `⌛️ Бронь <b>${r.code}</b> (место ${r.seat_id}) сгорела — вы не пришли за ${cfg.holdMinutes} минут. Залог не возвращается.`);
+    sendMessage(r.user_id, `⌛️ Бронь <b>${r.code}</b> (место ${r.seat_id}) снята — вы не пришли за ${cfg.holdMinutes} минут. ${fmt(r.total)} сум на вашем балансе SAFIA на ${BALANCE_DAYS} дней.`);
   }
   for (const r of db.prepare(`SELECT * FROM bookings WHERE status='confirmed' AND reminded=0 AND expires_at - ? < ?`).all(t, 10 * MIN)) {
     db.prepare(`UPDATE bookings SET reminded=1 WHERE id=?`).run(r.id);
@@ -121,7 +124,7 @@ async function onUpdate(u) {
   if (u.pre_checkout_query) {
     const q = u.pre_checkout_query;
     const r = getBooking(q.invoice_payload);
-    const ok = r && r.status === 'pending_payment' && r.pay_deadline > now() && r.total * 100 === q.total_amount;
+    const ok = r && r.status === 'pending_payment' && r.pay_deadline > now() && (r.total - r.bonus) * 100 === q.total_amount;
     await tg('answerPreCheckoutQuery', ok
       ? { pre_checkout_query_id: q.id, ok: true }
       : { pre_checkout_query_id: q.id, ok: false, error_message: 'Время на оплату истекло или место уже занято. Забронируйте заново.' });
@@ -252,7 +255,7 @@ const publicUser = (u) => ({
 });
 
 api.get('/me', auth, (req, res) => {
-  res.json({ user: publicUser(req.user), active: rowToBooking(activeBookingOf(req.user.tg_id)) });
+  res.json({ user: publicUser(req.user), active: rowToBooking(activeBookingOf(req.user.tg_id)), wallet: walletFor(req.user.tg_id) });
 });
 
 api.post('/register', auth, (req, res) => {
@@ -290,25 +293,33 @@ api.post('/bookings', auth, async (req, res) => {
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
   if (total < cfg.minDeposit) throw new HttpError(400, `Минимальный залог — ${fmt(cfg.minDeposit)} сум`);
 
+  const wallet = walletFor(u.tg_id);
+  if (wallet.blockedUntil) throw new HttpError(403, 'Бронь временно закрыта из-за неявок');
+  const bonus = Math.min(wallet.balance, total);
+
   const id = crypto.randomUUID();
   const t = now();
   tx(() => {
     if (activeBookingOf(u.tg_id)) throw new HttpError(409, 'У вас уже есть активная бронь');
     if (occupiedSeats(campusId).some((o) => o.seat_id === seatId)) throw new HttpError(409, 'Это место только что заняли — выберите другое');
-    db.prepare(`INSERT INTO bookings (id, code, user_id, campus_id, seat_id, items, total, status, created_at, pay_deadline)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?, ?)`)
-      .run(id, genCode(), u.tg_id, campusId, seatId, JSON.stringify(lines), total, t, t + cfg.payWindowMinutes * MIN);
+    db.prepare(`INSERT INTO bookings (id, code, user_id, campus_id, seat_id, items, total, bonus, status, created_at, pay_deadline)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending_payment', ?, ?)`)
+      .run(id, genCode(), u.tg_id, campusId, seatId, JSON.stringify(lines), total, bonus, t, t + cfg.payWindowMinutes * MIN);
   });
 
   let invoiceUrl = null;
-  if (paymentsLive()) {
+  if (paymentsLive() && bonus >= total) confirmBooking(id, 'balance'); // всё покрыто балансом — платить нечего
+  else if (paymentsLive()) {
     invoiceUrl = await tg('createInvoiceLink', {
       title: `Место ${seatId} · ${found.campus.name}`,
-      description: `Залог за место в SAFIA Campus (${found.zone.name}). Приходите в течение ${cfg.holdMinutes} минут после оплаты — иначе бронь сгорит без возврата.`,
+      description: `Залог за место в SAFIA Campus (${found.zone.name}). Приходите в течение ${cfg.holdMinutes} минут после оплаты. Не успеете — деньги останутся на балансе SAFIA.`,
       payload: id,
       provider_token: cfg.providerToken,
       currency: 'UZS',
-      prices: lines.map((l) => ({ label: `${l.name} × ${l.qty}`, amount: l.price * l.qty * 100 })),
+      prices: [
+        ...lines.map((l) => ({ label: `${l.name} × ${l.qty}`, amount: l.price * l.qty * 100 })),
+        ...(bonus ? [{ label: 'Баланс SAFIA', amount: -bonus * 100 }] : []),
+      ],
       photo_url: lines[0].image || undefined,
     });
     if (!invoiceUrl) {
@@ -433,6 +444,16 @@ api.post('/bookings/:id/demo-checkin', auth, (req, res) => {
   const r = ownBooking(req);
   if (r.status !== 'confirmed') throw new HttpError(409, 'Бронь уже не ожидает прихода');
   res.json(checkIn(r));
+});
+
+// ТОЛЬКО ДЛЯ ДЕМО: «гость не пришёл», чтобы показать правило без ожидания
+api.post('/bookings/:id/demo-expire', auth, (req, res) => {
+  if (paymentsLive()) throw new HttpError(403, 'Доступно только в демо-режиме');
+  const r = ownBooking(req);
+  if (r.status !== 'confirmed') throw new HttpError(409, 'Бронь уже не ожидает прихода');
+  const t = now();
+  db.prepare(`UPDATE bookings SET status='expired', expires_at=?, finished_at=? WHERE id=?`).run(t, t, r.id);
+  res.json(rowToBooking(getBooking(r.id)));
 });
 
 app.use('/api', api);

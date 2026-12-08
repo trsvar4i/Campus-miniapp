@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { STATIC_DEMO, api } from '../api';
+import { STATIC_DEMO, api, sum } from '../api';
 import { useStore } from '../store';
 import type { Campus } from '../types';
 import { findCampus, prettyPhone } from '../components/RegisterSheet';
 import { Icon } from '../components/ui';
 import { useFavs } from '../favs';
-import { t } from '../i18n';
+import { dayMonth, t } from '../i18n';
+import { BALANCE_DAYS, BLOCK_DAYS, STRIKE_LIMIT } from '../../../server/src/wallet.js';
 
 const ROLE: Record<string, string> = { student: 'Студент', pupil: 'Ученик лицея', staff: 'Преподаватель', guest: 'Гость' };
 
 export default function Profile() {
-  const { user, config, push, askRegistration } = useStore();
+  const { user, config, wallet, push, askRegistration } = useStore();
   const [campuses, setCampuses] = useState<Campus[] | null>(null);
   useEffect(() => { if (user?.institution) api.campuses().then(setCampuses).catch(() => {}); }, [user?.institution]);
   const favs = useFavs();
@@ -30,6 +31,11 @@ export default function Profile() {
           <section className="card list">
             <div className="list-row"><span>{t('Телефон')}</span><b>{prettyPhone(user.phone)}</b></div>
             {user.username && <div className="list-row"><span>Telegram</span><b>@{user.username}</b></div>}
+            <div className="list-row">
+              <span>{t('Баланс SAFIA')}{wallet?.balanceUntil ? <small className="muted"> · {t('до {time}', { time: dayMonth(wallet.balanceUntil) })}</small> : null}</span>
+              <b>{sum(wallet?.balance ?? 0)}</b>
+            </div>
+            <div className="list-row"><span>{t('Неявки за месяц')}</span><b>{wallet?.noShows ?? 0} / {STRIKE_LIMIT}</b></div>
             <div className="list-row"><span>{t('Избранное в меню')}</span><b>{favs.length}</b></div>
             {!STATIC_DEMO && <button className="list-row" onClick={() => push({ name: 'assistant' })}><span>{t('Ассистент SAFIA')}</span><b aria-hidden="true">›</b></button>}
             <button className="list-row" onClick={() => askRegistration()}><span>{t('Изменить данные')}</span><b>›</b></button>
@@ -49,7 +55,8 @@ export default function Profile() {
         <ul>
           <li><Icon name="chair" /> {t('Место бронируется только через приложение.')}</li>
           <li><Icon name="cup" /> {t('Залог — любое блюдо или напиток из меню SAFIA. Заказ выдаётся на кассе при чек-ине.')}</li>
-          <li><Icon name="timer" /> {t('На приход — {n} минут с момента бронирования. Потом бронь сгорает, деньги не возвращаются.', { n: config?.holdMinutes ?? 30 })}</li>
+          <li><Icon name="timer" /> {t('На приход — {n} минут с момента бронирования. Не успели или отменили — деньги переходят на баланс SAFIA на {days} дней.', { n: config?.holdMinutes ?? 30, days: BALANCE_DAYS })}</li>
+          <li><Icon name="flame" /> {t('{limit} неявки за месяц закрывают бронь на {days} дней. Отмена заранее неявкой не считается.', { limit: STRIKE_LIMIT, days: BLOCK_DAYS })}</li>
           <li><Icon name="power" /> {t('После чек-ина место ваше до {n} часов. Можно освободить раньше.', { n: config?.sessionHours ?? 3 })}</li>
           <li><Icon name="quiet" /> {t('В тихой зоне — без звонков. Для созвонов есть капсулы.')}</li>
           <li><Icon name="one" /> {t('Одновременно — одна активная бронь.')}</li>

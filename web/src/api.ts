@@ -1,5 +1,5 @@
 import { tg } from './tg';
-import type { AssistantMessage, Board, Booking, Campus, Config, MenuCategory, OrderStatus, StaffRole, User } from './types';
+import type { AssistantMessage, Board, Booking, Campus, Config, MenuCategory, OrderStatus, StaffRole, User, Wallet } from './types';
 import { t } from './i18n';
 
 // Dev-режим: ?dev=2 в адресе — войти другим тестовым пользователем
@@ -31,7 +31,7 @@ export const api = {
   assistantReset: () => req<{ ok: true }>('/assistant/chat', { method: 'DELETE' }),
   campuses: () => req<Campus[]>('/campuses'),
   campus: (id: string) => req<Campus>(`/campuses/${id}`),
-  me: () => req<{ user: User; active: Booking | null }>('/me'),
+  me: () => req<{ user: User; active: Booking | null; wallet: Wallet }>('/me'),
   register: (b: { fullName: string; phone: string; institution: string; role: string; termsVersion: string }) => post<{ user: User }>('/register', b),
   bookings: () => req<Booking[]>('/bookings'),
   booking: (id: string) => req<Booking>(`/bookings/${id}`),
@@ -39,6 +39,7 @@ export const api = {
     post<{ booking: Booking; invoiceUrl: string | null; demo: boolean }>('/bookings', b),
   payDemo: (id: string) => post<{ booking: Booking }>(`/bookings/${id}/pay-demo`),
   demoCheckin: (id: string) => post<Booking>(`/bookings/${id}/demo-checkin`),
+  demoExpire: (id: string) => post<Booking>(`/bookings/${id}/demo-expire`),
   cancel: (id: string) => post<Booking>(`/bookings/${id}/cancel`),
   finish: (id: string) => post<Booking>(`/bookings/${id}/finish`),
   staffBookings: (key: string, campusId?: string) =>

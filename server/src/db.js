@@ -50,6 +50,8 @@ for (const col of ['terms_version TEXT', 'terms_accepted_at INTEGER']) {
 }
 // статус заказа-залога для панели кампуса: new → preparing → served
 try { db.exec(`ALTER TABLE bookings ADD COLUMN order_status TEXT NOT NULL DEFAULT 'new'`); } catch { /* уже есть */ }
+// сколько из суммы брони оплачено с баланса SAFIA
+try { db.exec(`ALTER TABLE bookings ADD COLUMN bonus INTEGER NOT NULL DEFAULT 0`); } catch { /* уже есть */ }
 // места, временно закрытые кассиром (например, не работает розетка)
 db.exec(`CREATE TABLE IF NOT EXISTS seat_blocks (campus_id TEXT NOT NULL, seat_id TEXT NOT NULL, PRIMARY KEY (campus_id, seat_id))`);
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './api';
-import type { Booking, Cart, Config, Draft, MenuCategory, MenuItem, User } from './types';
+import type { Booking, Cart, Config, Draft, MenuCategory, MenuItem, User, Wallet } from './types';
 import { haptic } from './tg';
 import { notify, type ToastKind } from './toast';
 import { t } from './i18n';
@@ -22,6 +22,7 @@ type Store = {
   user: User | null;
   setUser: (u: User) => void;
   active: Booking | null;
+  wallet: Wallet | null;
   refreshMe: () => Promise<void>;
   menu: MenuCategory[];
   itemById: Map<string, MenuItem>;
@@ -52,6 +53,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<Config | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [active, setActive] = useState<Booking | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [menu, setMenu] = useState<MenuCategory[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [cart, setCart] = useState<Cart>({});
@@ -67,6 +69,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const me = await api.me();
     setUser(me.user);
     setActive(me.active);
+    setWallet(me.wallet);
   }, []);
 
   const [registration, setRegistration] = useState({ open: false, hasNext: false });
@@ -88,7 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((msg: string, kind: ToastKind = 'error') => notify(t(msg), kind), []); // t(): переводим и сообщения сервера
 
   const value: Store = {
-    config, user, setUser, active, refreshMe, menu, itemById,
+    config, user, setUser, active, wallet, refreshMe, menu, itemById,
     draft, setDraft, cart,
     setQty: (id, qty) => setCart((c) => {
       const n = { ...c };

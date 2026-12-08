@@ -4,10 +4,11 @@ import { useStore } from '../store';
 import { haptic, openInvoice } from '../tg';
 import { BottomBar, Checkbox, FeatureIcon, Money, ProductImg, Stepper } from '../components/ui';
 import { LatticeLoader } from '../components/lib/lattice-loader';
-import { t } from '../i18n';
+import { dayMonth, t } from '../i18n';
+import { BALANCE_DAYS, BLOCK_DAYS, STRIKE_LIMIT } from '../../../server/src/wallet.js';
 
 export default function Checkout() {
-  const { draft, cart, setQty, itemById, config, clearCart, setDraft, reset, push, back, refreshMe, toast } = useStore();
+  const { draft, cart, setQty, itemById, config, clearCart, setDraft, reset, push, back, refreshMe, toast, wallet } = useStore();
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   // Экран оплаты: точки «думают», затем складываются в галочку (lattice-loader из библиотеки)
@@ -17,6 +18,10 @@ export default function Checkout() {
 
   const lines = Object.entries(cart).map(([id, qty]) => ({ item: itemById.get(id)!, qty })).filter((l) => l.item);
   const total = lines.reduce((s, l) => s + l.item.price * l.qty, 0);
+
+  const bonus = Math.min(wallet?.balance ?? 0, total);
+  const toPay = total - bonus;
+  const blockedUntil = wallet?.blockedUntil ?? null;
 
   if (!draft) return null;
 
@@ -88,6 +93,12 @@ export default function Checkout() {
           ))}
         </div>
         <div className="row between total"><span>{t('Итого')}</span><b><Money value={total} /></b></div>
+        {bonus > 0 && (
+          <>
+            <div className="row between"><span>{t('С баланса SAFIA')}</span><b className="bonus">−{sum(bonus)}</b></div>
+            <div className="row between"><span>{t('К оплате')}</span><b><Money value={toPay} /></b></div>
+          </>
+        )}
       </section>
 
       <section className="card rules">
@@ -106,15 +117,21 @@ export default function Checkout() {
             <span>{t('Даже при минимальном заказе — учитесь и работайте спокойно, можно освободить раньше.')}</span>
           </li>
           <li className="warn">
-            <b>{t('Не успели — бронь сгорает')}</b>
-            <span>{t('Залог не возвращается, место освобождается для других.')}</span>
+            <b>{t('Не успели — деньги не сгорят')}</b>
+            <span>{t('Место освободится для других, а сумма перейдёт на ваш баланс SAFIA на {days} дней.', { days: BALANCE_DAYS })}</span>
           </li>
         </ol>
         <Checkbox checked={agree} onChange={setAgree}>
-          {t('Понимаю: если не приду за {n} минут, залог не возвращается', { n: hold })}
+          {t('Понимаю: {limit} неявки за месяц закрывают бронь на {days} дней', { limit: STRIKE_LIMIT, days: BLOCK_DAYS })}
         </Checkbox>
         <p className="muted small">{t('Оплачивая, вы соглашаетесь с')} <button className="link small" onClick={() => push({ name: 'legal', doc: 'offer' })}>{t('публичной офертой')}</button>.</p>
       </section>
+
+      {blockedUntil && (
+        <section className="card rules-mini">
+          <p>{t('Бронь временно закрыта: {n} неявки за месяц. Снова можно с {date}.', { n: wallet?.noShows ?? STRIKE_LIMIT, date: dayMonth(blockedUntil) })}</p>
+        </section>
+      )}
 
       {config && !config.paymentsLive && (
         <p className="muted small center">{t('Демо-режим: оплата имитируется. Подключите Click/Payme в @BotFather для реальных платежей.')}</p>
@@ -144,9 +161,9 @@ export default function Checkout() {
       )}
 
       <BottomBar>
-        <button className="btn btn-primary btn-split" disabled={!agree || busy || !lines.length} onClick={submit}>
-          <span>{busy ? t('Оформляем…') : t('Оплатить залог')}</span>
-          <b><Money value={total} /></b>
+        <button className="btn btn-primary btn-split" disabled={!agree || busy || !lines.length || Boolean(blockedUntil)} onClick={submit}>
+          <span>{busy ? t('Оформляем…') : toPay ? t('Оплатить залог') : t('Забронировать')}</span>
+          <b><Money value={toPay} /></b>
         </button>
       </BottomBar>
     </div>

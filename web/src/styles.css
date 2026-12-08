@@ -709,3 +709,4 @@ body.panel-mode .tabbar { display: none; }
 .rules-mini.good { background: var(--green-soft); }
 .rules-mini.good > div { color: var(--green); }
 .rules-mini.good p { color: var(--ink); }
+.bonus { color: var(--green); }

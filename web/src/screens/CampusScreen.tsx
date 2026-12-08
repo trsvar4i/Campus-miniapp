@@ -135,7 +135,7 @@ export default function CampusScreen({ id, seatId }: { id: string; seatId?: stri
 
       <section className="card rules-mini">
         <div><Icon name="timer" size={24} /></div>
-        <p>{t('После оплаты залога у вас')} <b>{t('{n} минут', { n: config?.holdMinutes ?? 30 })}</b>{t(', чтобы прийти. Иначе место сгорит, а средства не вернутся.')}</p>
+        <p>{t('После оплаты залога у вас')} <b>{t('{n} минут', { n: config?.holdMinutes ?? 30 })}</b>{t(', чтобы прийти. Не успеете — место освободится, а деньги останутся на вашем балансе SAFIA.')}</p>
       </section>
 
       <BottomBar>

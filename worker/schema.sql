@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   seat_id       TEXT NOT NULL,
   items         TEXT NOT NULL,           -- JSON: [{id,name,price,qty,image}]
   total         INTEGER NOT NULL,
+  bonus         INTEGER NOT NULL DEFAULT 0, -- сколько из total оплачено с баланса SAFIA
   status        TEXT NOT NULL,
   order_status  TEXT NOT NULL DEFAULT 'new',
   created_at    INTEGER NOT NULL,

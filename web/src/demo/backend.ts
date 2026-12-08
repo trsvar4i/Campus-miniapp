@@ -5,6 +5,7 @@
  */
 import type { Booking, Campus, Config, MenuCategory, MenuItem, User } from '../types';
 import { store, type DbUser, type OrderStatus, type Row } from './storage';
+import { walletOf } from '../../../server/src/wallet.js';
 
 const BASE = import.meta.env.BASE_URL;
 const MIN = 60_000;
@@ -99,10 +100,14 @@ function toBooking(campuses: RawCampus[], r: Row): Booking {
     id: r.id, code: r.code, status: r.status, orderStatus: r.order_status ?? 'new',
     campus: { id: c?.id ?? r.campus_id, name: c?.name ?? '', address: c?.address ?? '', lat: c?.lat ?? 0, lng: c?.lng ?? 0 },
     seat: { id: r.seat_id, zone: f?.zone.name ?? '', features: f?.seat.features ?? [] },
-    items: r.items, total: r.total, createdAt: r.created_at, payDeadline: r.pay_deadline, paidAt: r.paid_at,
+    items: r.items, total: r.total, bonus: r.bonus ?? 0, createdAt: r.created_at, payDeadline: r.pay_deadline, paidAt: r.paid_at,
     expiresAt: r.expires_at, checkedInAt: r.checked_in_at, endsAt: r.ends_at, finishedAt: r.finished_at,
   };
 }
+
+/** Баланс и неявки гостя считаются по истории его броней */
+const walletFor = async (userId: number) =>
+  walletOf((await rowsOf({ userId })).map((r) => ({ status: r.status, total: r.total, bonus: r.bonus ?? 0, paidAt: r.paid_at, finishedAt: r.finished_at })));
 
 /** Состояние каждого места: свободно / занято бронью / гостем без брони / закрыто кассиром */
 async function seatStates(campuses: RawCampus[], meId?: number) {
@@ -226,7 +231,7 @@ export async function demoRequest<T>(path: string, init: RequestInit & { staffKe
 
   if (method === 'GET' && pathname === '/me') {
     const [active] = await rowsOf({ userId: me.tg_id, statuses: HOLDING, limit: 1 });
-    return done({ user: publicUser(me), active: active ? toBooking(campuses, active) : null });
+    return done({ user: publicUser(me), active: active ? toBooking(campuses, active) : null, wallet: await walletFor(me.tg_id) });
   }
 
   if (method === 'POST' && pathname === '/register') {
@@ -260,10 +265,13 @@ export async function demoRequest<T>(path: string, init: RequestInit & { staffKe
     if ((await rowsOf({ userId: me.tg_id, statuses: HOLDING, limit: 1 })).length) throw new HttpError('У вас уже есть активная бронь');
     const st = await seatStates(campuses, me.tg_id);
     if (st(f.campus, f.seat).busy) throw new HttpError('Это место только что заняли — выберите другое');
+    const wallet = await walletFor(me.tg_id);
+    if (wallet.blockedUntil) throw new HttpError('Бронь временно закрыта из-за неявок');
+    const total = lines.reduce((s: number, l: { price: number; qty: number }) => s + l.price * l.qty, 0);
     const t = now();
     const r: Row = {
       id: crypto.randomUUID(), code: genCode(), user_id: me.tg_id, campus_id: f.campus.id, seat_id: f.seat.id,
-      items: lines, total: lines.reduce((s: number, l: { price: number; qty: number }) => s + l.price * l.qty, 0), status: 'pending_payment', order_status: 'new', created_at: t,
+      items: lines, total, bonus: Math.min(wallet.balance, total), status: 'pending_payment', order_status: 'new', created_at: t,
       pay_deadline: t + CFG.payWindowMinutes * MIN, paid_at: null, expires_at: null, checked_in_at: null, ends_at: null, finished_at: null,
     };
     await store.insertBooking(r);
@@ -293,6 +301,10 @@ export async function demoRequest<T>(path: string, init: RequestInit & { staffKe
       case 'demo-checkin':
         if (r.status !== 'confirmed') throw new HttpError('Бронь уже не ожидает прихода');
         patch = { status: 'checked_in', checked_in_at: t, ends_at: t + CFG.sessionHours * 60 * MIN, order_status: 'preparing' };
+        break;
+      case 'demo-expire': // только демо: «гость не пришёл», чтобы не ждать 30 минут
+        if (r.status !== 'confirmed') throw new HttpError('Бронь уже не ожидает прихода');
+        patch = { status: 'expired', expires_at: t, finished_at: t };
         break;
       default:
         throw new HttpError('Ошибка сети');

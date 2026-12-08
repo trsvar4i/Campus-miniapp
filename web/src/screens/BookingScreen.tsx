@@ -7,7 +7,8 @@ import { confirmDialog } from '../components/Dialog';
 const DecryptedText = lazy(() => import('../components/lib/decrypted-text').then((m) => ({ default: m.DecryptedText })));
 import type { Booking } from '../types';
 import { Clock, FeatureIcon, Icon, ProductImg, QR, Ring, Spinner, hhmm, useNow } from '../components/ui';
-import { LOCALE, t } from '../i18n';
+import { LOCALE, dayMonth, t } from '../i18n';
+import { BALANCE_DAYS } from '../../../server/src/wallet.js';
 import { getLang } from '../prefs';
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -15,7 +16,7 @@ export const STATUS_LABEL: Record<string, string> = {
   confirmed: 'Ждём вас',
   checked_in: 'Вы на месте',
   completed: 'Завершена',
-  expired: 'Сгорела',
+  expired: 'Не пришли',
   cancelled: 'Отменена',
   payment_expired: 'Не оплачена',
   payment_failed: 'Ошибка оплаты',
@@ -34,7 +35,7 @@ function Progress({ status }: { status: Booking['status'] }) {
         return (
           <div key={s} className={`progress-step ${state}`} role="listitem">
             <i />
-            <span>{broken && i === reached + 1 ? (status === 'expired' ? t('Сгорела') : t('Отменена')) : t(s)}</span>
+            <span>{broken && i === reached + 1 ? (status === 'expired' ? t('Не пришли') : t('Отменена')) : t(s)}</span>
           </div>
         );
       })}
@@ -60,12 +61,12 @@ export default function BookingScreen({ id }: { id: string }) {
     haptic.warning();
     const ok = await confirmDialog({
       title: t('Отменить бронь {seat}?', { seat: b.seat.id }),
-      message: b.status === 'confirmed' ? t('Залог {sum} не вернётся, а место сразу станет свободным для других.', { sum: sum(b.total) }) : undefined,
+      message: b.status === 'confirmed' ? t('{sum} перейдут на ваш баланс SAFIA на {days} дней, а место сразу станет свободным.', { sum: sum(b.total), days: BALANCE_DAYS }) : undefined,
       ok: t('Отменить бронь'), cancel: t('Оставить'), danger: true, icon: 'flame',
     });
     if (!ok) return;
     const ok2 = await api.cancel(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
-    if (ok2) toast(t('Бронь {seat} отменена, место свободно', { seat: b.seat.id }), 'info');
+    if (ok2) toast(b.status === 'confirmed' ? t('Бронь отменена — {sum} на балансе SAFIA', { sum: sum(b.total) }) : t('Бронь {seat} отменена, место свободно', { seat: b.seat.id }), 'info');
     haptic.warning();
     refreshMe();
   };
@@ -75,6 +76,13 @@ export default function BookingScreen({ id }: { id: string }) {
     haptic.impact('medium');
     const ok2 = await api.demoCheckin(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
     if (ok2) { haptic.success(); toast(t('Чек-ин выполнен — место {seat} ваше', { seat: b.seat.id }), 'success'); refreshMe(); }
+  };
+
+  // Только демо: показать правило неявки, не дожидаясь конца таймера
+  const skipAsNoShow = async () => {
+    haptic.warning();
+    const ok2 = await api.demoExpire(b.id).then((x) => { setB(x); return true; }).catch((e) => { toast(e.message); return false; });
+    if (ok2) refreshMe();
   };
 
   const finish = async () => {
@@ -129,9 +137,9 @@ export default function BookingScreen({ id }: { id: string }) {
 
       {b.status === 'expired' && (
         <section className="card burned">
-          <div className="burned-icon"><Icon name="flame" size={40} /></div>
-          <h2>{t('Бронь сгорела')}</h2>
-          <p className="muted">{t('Вы не пришли в течение {min} минут после бронирования. По правилам кампуса залог {sum} не возвращается.', { min: config?.holdMinutes ?? 30, sum: sum(b.total) })}</p>
+          <div className="burned-icon"><Icon name="timer" size={40} /></div>
+          <h2>{t('Место освободилось')}</h2>
+          <p className="muted">{t('Вы не пришли за {min} минут. Деньги не пропали: {sum} на вашем балансе SAFIA до {date}.', { min: config?.holdMinutes ?? 30, sum: sum(b.total), date: dayMonth((b.finishedAt ?? now) + BALANCE_DAYS * 86_400_000) })}</p>
         </section>
       )}
 
@@ -144,6 +152,7 @@ export default function BookingScreen({ id }: { id: string }) {
           <button className="btn btn-sm demo-skip-btn" onClick={skipWait}>
             <Icon name="timer" size={16} /> {t('Пропустить ожидание')}
           </button>
+          <button className="btn btn-sm btn-ghost" onClick={skipAsNoShow}>{t('Показать неявку')}</button>
         </section>
       )}
 
@@ -180,6 +189,7 @@ export default function BookingScreen({ id }: { id: string }) {
           ))}
         </div>
         <div className="row between total"><span>{t('Оплачено')}</span><b>{b.paidAt ? sum(b.total) : '—'}</b></div>
+        {b.paidAt && b.bonus ? <div className="muted small">{t('из них с баланса SAFIA — {sum}', { sum: sum(b.bonus) })}</div> : null}
         <div className="muted small">{t('Бронь создана {date}', { date: new Date(b.createdAt).toLocaleString(LOCALE[getLang()], { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) })}</div>
       </section>
 

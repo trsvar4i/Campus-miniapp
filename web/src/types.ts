@@ -29,6 +29,8 @@ export type Booking = {
   seat: { id: string; zone: string; features: string[] };
   items: { id: string; name: string; price: number; qty: number; image: string }[];
   total: number;
+  /** Сколько из total оплачено с баланса SAFIA */
+  bonus?: number;
   createdAt: number; payDeadline: number | null; paidAt: number | null; expiresAt: number | null;
   checkedInAt: number | null; endsAt: number | null; finishedAt: number | null;
   /** Заказ-залог: new — ещё не начали, preparing — готовят, served — выдан */
@@ -40,6 +42,8 @@ export type User = {
   fullName: string | null; phone: string | null; institution: string | null; role: string | null;
   registered: boolean;
 };
+
+export type { Wallet } from '../../server/src/wallet.js';
 
 export type Config = {
   holdMinutes: number; payWindowMinutes: number; sessionHours: number;
